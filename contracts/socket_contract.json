@@ -1,0 +1,93 @@
+{
+  "protocol": "unix_domain_socket",
+  "encoding": "json",
+  "delimiter": "\n",
+  "operations": {
+    "keypair": {
+      "request": {
+        "op": "keypair",
+        "algorithm": "ML-KEM-768"
+      },
+      "response": {
+        "status": "ok",
+        "algorithm": "ML-KEM-768",
+        "public_key": "<base64-encoded-1184-bytes>",
+        "secret_key": "<base64-encoded-2400-bytes>",
+        "execution_time_us": 0
+      }
+    },
+    "encapsulate": {
+      "request": {
+        "op": "encapsulate",
+        "algorithm": "ML-KEM-768",
+        "public_key": "<base64-encoded-1184-bytes>"
+      },
+      "response": {
+        "status": "ok",
+        "algorithm": "ML-KEM-768",
+        "ciphertext": "<base64-encoded-1088-bytes>",
+        "shared_secret": "<base64-encoded-32-bytes>",
+        "execution_time_us": 0
+      }
+    },
+    "decapsulate": {
+      "request": {
+        "op": "decapsulate",
+        "algorithm": "ML-KEM-768",
+        "ciphertext": "<base64-encoded-1088-bytes>",
+        "secret_key": "<base64-encoded-2400-bytes>"
+      },
+      "response": {
+        "status": "ok",
+        "algorithm": "ML-KEM-768",
+        "shared_secret": "<base64-encoded-32-bytes>",
+        "execution_time_us": 0
+      }
+    }
+  },
+  "error_response": {
+    "status": "error",
+    "error_message": "<description>"
+  },
+  "field_definitions": {
+    "op": {
+      "type": "string",
+      "enum": ["keypair", "encapsulate", "decapsulate"]
+    },
+    "algorithm": {
+      "type": "string",
+      "enum": ["ML-KEM-768"]
+    },
+    "public_key": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 1184
+    },
+    "secret_key": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 2400
+    },
+    "ciphertext": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 1088
+    },
+    "shared_secret": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 32
+    },
+    "execution_time_us": {
+      "type": "number",
+      "description": "Server-side execution time in microseconds"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["ok", "error"]
+    },
+    "error_message": {
+      "type": "string"
+    }
+  }
+}
