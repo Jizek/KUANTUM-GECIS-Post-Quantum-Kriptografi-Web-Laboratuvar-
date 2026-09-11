@@ -1,0 +1,242 @@
+#include "server.h"
+#include "pqc_kem.h"
+
+#include <cjson/cJSON.h>
+#include <errno.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+
+static volatile sig_atomic_t g_running = 1;
+static const char *g_socket_path = NULL;
+
+static void handle_signal(int sig) {
+    (void)sig;
+    g_running = 0;
+    if (g_socket_path) {
+        unlink(g_socket_path);
+    }
+}
+
+static void send_json_response(int client_fd, cJSON *response) {
+    char *rendered = cJSON_PrintUnformatted(response);
+    if (rendered) {
+        size_t len = strlen(rendered);
+        send(client_fd, rendered, len, 0);
+        send(client_fd, "\n", 1, 0);
+        free(rendered);
+    }
+}
+
+static void send_error_response(int client_fd, const char *message) {
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "status", "error");
+    cJSON_AddStringToObject(resp, "error_message", message);
+    send_json_response(client_fd, resp);
+    cJSON_Delete(resp);
+}
+
+static void process_request(int client_fd, const char *raw_json) {
+    cJSON *req = cJSON_Parse(raw_json);
+    if (!req) {
+        send_error_response(client_fd, "invalid JSON payload");
+        return;
+    }
+
+    cJSON *op_item = cJSON_GetObjectItemCaseSensitive(req, "op");
+    if (!op_item || !cJSON_IsString(op_item) || !op_item->valuestring) {
+        send_error_response(client_fd, "missing or invalid 'op' field");
+        cJSON_Delete(req);
+        return;
+    }
+
+    const char *op = op_item->valuestring;
+
+    cJSON *alg_item = cJSON_GetObjectItemCaseSensitive(req, "algorithm");
+    if (alg_item && cJSON_IsString(alg_item) && alg_item->valuestring) {
+        if (strcmp(alg_item->valuestring, PQC_ALGORITHM) != 0) {
+            send_error_response(client_fd, "unsupported algorithm");
+            cJSON_Delete(req);
+            return;
+        }
+    }
+
+    if (strcmp(op, "keypair") == 0) {
+        char *pk_b64 = NULL;
+        char *sk_b64 = NULL;
+        uint64_t latency = 0;
+
+        if (pqc_generate_keypair(&pk_b64, &sk_b64, &latency) != 0) {
+            send_error_response(client_fd, "keypair generation failed");
+            cJSON_Delete(req);
+            return;
+        }
+
+        cJSON *resp = cJSON_CreateObject();
+        cJSON_AddStringToObject(resp, "status", "ok");
+        cJSON_AddStringToObject(resp, "algorithm", PQC_ALGORITHM);
+        cJSON_AddStringToObject(resp, "public_key", pk_b64);
+        cJSON_AddStringToObject(resp, "secret_key", sk_b64);
+        cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
+
+        send_json_response(client_fd, resp);
+
+        free(pk_b64);
+        free(sk_b64);
+        cJSON_Delete(resp);
+    } else if (strcmp(op, "encapsulate") == 0) {
+        cJSON *pk_item = cJSON_GetObjectItemCaseSensitive(req, "public_key");
+        if (!pk_item || !cJSON_IsString(pk_item) || !pk_item->valuestring) {
+            send_error_response(client_fd, "missing public_key for encapsulation");
+            cJSON_Delete(req);
+            return;
+        }
+
+        char *ct_b64 = NULL;
+        char *ss_b64 = NULL;
+        uint64_t latency = 0;
+
+        if (pqc_encapsulate(pk_item->valuestring, &ct_b64, &ss_b64, &latency) != 0) {
+            send_error_response(client_fd, "encapsulation failed");
+            cJSON_Delete(req);
+            return;
+        }
+
+        cJSON *resp = cJSON_CreateObject();
+        cJSON_AddStringToObject(resp, "status", "ok");
+        cJSON_AddStringToObject(resp, "algorithm", PQC_ALGORITHM);
+        cJSON_AddStringToObject(resp, "ciphertext", ct_b64);
+        cJSON_AddStringToObject(resp, "shared_secret", ss_b64);
+        cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
+
+        send_json_response(client_fd, resp);
+
+        free(ct_b64);
+        free(ss_b64);
+        cJSON_Delete(resp);
+    } else if (strcmp(op, "decapsulate") == 0) {
+        cJSON *ct_item = cJSON_GetObjectItemCaseSensitive(req, "ciphertext");
+        cJSON *sk_item = cJSON_GetObjectItemCaseSensitive(req, "secret_key");
+
+        if (!ct_item || !cJSON_IsString(ct_item) || !ct_item->valuestring ||
+            !sk_item || !cJSON_IsString(sk_item) || !sk_item->valuestring) {
+            send_error_response(client_fd, "missing ciphertext or secret_key for decapsulation");
+            cJSON_Delete(req);
+            return;
+        }
+
+        char *ss_b64 = NULL;
+        uint64_t latency = 0;
+
+        if (pqc_decapsulate(ct_item->valuestring, sk_item->valuestring, &ss_b64, &latency) != 0) {
+            send_error_response(client_fd, "decapsulation failed");
+            cJSON_Delete(req);
+            return;
+        }
+
+        cJSON *resp = cJSON_CreateObject();
+        cJSON_AddStringToObject(resp, "status", "ok");
+        cJSON_AddStringToObject(resp, "algorithm", PQC_ALGORITHM);
+        cJSON_AddStringToObject(resp, "shared_secret", ss_b64);
+        cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
+
+        send_json_response(client_fd, resp);
+
+        free(ss_b64);
+        cJSON_Delete(resp);
+    } else {
+        send_error_response(client_fd, "unknown operation");
+    }
+
+    cJSON_Delete(req);
+}
+
+static void handle_client(int client_fd) {
+    char buffer[SOCKET_BUFFER_SIZE];
+    size_t total_read = 0;
+
+    while (g_running) {
+        ssize_t bytes_read = recv(client_fd, buffer + total_read, sizeof(buffer) - total_read - 1, 0);
+        if (bytes_read <= 0) {
+            break;
+        }
+
+        total_read += (size_t)bytes_read;
+        buffer[total_read] = '\0';
+
+        char *newline_pos = strchr(buffer, '\n');
+        while (newline_pos != NULL) {
+            *newline_pos = '\0';
+            if (strlen(buffer) > 0) {
+                process_request(client_fd, buffer);
+            }
+
+            size_t processed_len = (size_t)(newline_pos - buffer) + 1;
+            size_t remaining = total_read - processed_len;
+            memmove(buffer, newline_pos + 1, remaining);
+            total_read = remaining;
+            buffer[total_read] = '\0';
+
+            newline_pos = strchr(buffer, '\n');
+        }
+    }
+
+    close(client_fd);
+}
+
+int start_server(const char *socket_path) {
+    g_socket_path = socket_path;
+
+    struct sigaction sa;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = handle_signal;
+    sigaction(SIGINT, &sa, NULL);
+    sigaction(SIGTERM, &sa, NULL);
+
+    unlink(socket_path);
+
+    int server_fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    if (server_fd < 0) {
+        perror("socket");
+        return -1;
+    }
+
+    struct sockaddr_un addr;
+    memset(&addr, 0, sizeof(addr));
+    addr.sun_family = AF_UNIX;
+    strncpy(addr.sun_path, socket_path, sizeof(addr.sun_path) - 1);
+
+    if (bind(server_fd, (struct sockaddr *)&addr, sizeof(addr)) < 0) {
+        perror("bind");
+        close(server_fd);
+        return -1;
+    }
+
+    if (listen(server_fd, 128) < 0) {
+        perror("listen");
+        close(server_fd);
+        unlink(socket_path);
+        return -1;
+    }
+
+    while (g_running) {
+        int client_fd = accept(server_fd, NULL, NULL);
+        if (client_fd < 0) {
+            if (!g_running || errno == EINTR) {
+                break;
+            }
+            perror("accept");
+            continue;
+        }
+
+        handle_client(client_fd);
+    }
+
+    close(server_fd);
+    unlink(socket_path);
+    return 0;
+}

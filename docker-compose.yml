@@ -1,0 +1,10 @@
+services:
+  pqc-engine:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - USE_MOCK_ENGINE=false
+      - SOCKET_PATH=/tmp/pqc_engine.sock
