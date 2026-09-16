@@ -19,16 +19,18 @@ static char *base64_encode(const uint8_t *data, size_t input_length) {
     size_t j = 0;
 
     while (i < input_length) {
-        uint32_t octet_a = (uint8_t)data[i++];
-        uint32_t octet_b = (i < input_length) ? (uint8_t)data[i++] : 0;
-        uint32_t octet_c = (i < input_length) ? (uint8_t)data[i++] : 0;
+        size_t remaining = input_length - i;
 
-        uint32_t triple = (octet_a << 16) + (octet_b << 8) + octet_c;
+        uint32_t octet_a = data[i++];
+        uint32_t octet_b = remaining > 1 ? data[i++] : 0;
+        uint32_t octet_c = remaining > 2 ? data[i++] : 0;
+
+        uint32_t triple = (octet_a << 16) | (octet_b << 8) | octet_c;
 
         encoded[j++] = B64_TABLE[(triple >> 18) & 0x3F];
         encoded[j++] = B64_TABLE[(triple >> 12) & 0x3F];
-        encoded[j++] = (i > input_length + 1) ? '=' : B64_TABLE[(triple >> 6) & 0x3F];
-        encoded[j++] = (i > input_length) ? '=' : B64_TABLE[triple & 0x3F];
+        encoded[j++] = remaining > 1 ? B64_TABLE[(triple >> 6) & 0x3F] : '=';
+        encoded[j++] = remaining > 2 ? B64_TABLE[triple & 0x3F] : '=';
     }
 
     encoded[output_length] = '\0';
