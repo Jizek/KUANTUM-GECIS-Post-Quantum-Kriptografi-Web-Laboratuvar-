@@ -30,3 +30,20 @@ target_link_libraries(crypto_engine
     ${LIBOQS_LIBRARY}
     ${CJSON_LIBRARY}
 )
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(mlkem_roundtrip_test
+        tests/test_mlkem_roundtrip.c
+    )
+
+    target_link_libraries(mlkem_roundtrip_test
+        ${LIBOQS_LIBRARY}
+    )
+
+    add_test(
+        NAME mlkem_roundtrip
+        COMMAND mlkem_roundtrip_test
+    )
+endif()
