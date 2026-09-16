@@ -60,3 +60,20 @@ async def test_real_api_rejects_invalid_public_key_base64():
     assert invalid_response.status_code == 422
     assert "invalid base64" in invalid_response.json()["detail"][0]["msg"].lower()
     assert health_response.status_code == 200
+
+
+@pytest.mark.skipif(not RUN_REAL_ENGINE_TESTS, reason="real engine integration test is disabled")
+@pytest.mark.asyncio
+async def test_real_engine_rejects_wrong_public_key_size():
+    wrong_size_public_key = base64.b64encode(b"wrong-size-public-key").decode()
+
+    async with AsyncClient(base_url=PQC_API_URL, timeout=10.0) as client:
+        invalid_response = await client.post(
+            "/api/v1/kem/encapsulate",
+            json={"public_key": wrong_size_public_key},
+        )
+        health_response = await client.post("/api/v1/kem/keypair")
+
+    assert invalid_response.status_code == 400
+    assert invalid_response.json()["detail"] == "encapsulation failed"
+    assert health_response.status_code == 200
