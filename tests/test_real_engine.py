@@ -1,0 +1,47 @@
+import base64
+import os
+
+import pytest
+from httpx import AsyncClient
+
+
+RUN_REAL_ENGINE_TESTS = os.getenv("RUN_REAL_ENGINE_TESTS", "false").lower() == "true"
+PQC_API_URL = os.getenv("PQC_API_URL", "http://localhost:8000")
+
+
+@pytest.mark.skipif(not RUN_REAL_ENGINE_TESTS, reason="real engine integration test is disabled")
+@pytest.mark.asyncio
+async def test_real_mlkem_roundtrip():
+    async with AsyncClient(base_url=PQC_API_URL, timeout=10.0) as client:
+        keypair_response = await client.post("/api/v1/kem/keypair")
+        assert keypair_response.status_code == 200
+        keypair = keypair_response.json()
+
+        encapsulate_response = await client.post(
+            "/api/v1/kem/encapsulate",
+            json={"public_key": keypair["public_key"]},
+        )
+        assert encapsulate_response.status_code == 200
+        encapsulated = encapsulate_response.json()
+
+        decapsulate_response = await client.post(
+            "/api/v1/kem/decapsulate",
+            json={
+                "ciphertext": encapsulated["ciphertext"],
+                "secret_key": keypair["secret_key"],
+            },
+        )
+        assert decapsulate_response.status_code == 200
+        decapsulated = decapsulate_response.json()
+
+    assert encapsulated["shared_secret"] == decapsulated["shared_secret"]
+
+    public_key = base64.b64decode(keypair["public_key"], validate=True)
+    secret_key = base64.b64decode(keypair["secret_key"], validate=True)
+    ciphertext = base64.b64decode(encapsulated["ciphertext"], validate=True)
+    shared_secret = base64.b64decode(encapsulated["shared_secret"], validate=True)
+
+    assert len(public_key) == 1184
+    assert len(secret_key) == 2400
+    assert len(ciphertext) == 1088
+    assert len(shared_secret) == 32
