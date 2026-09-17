@@ -23,7 +23,8 @@ COPY --from=liboqs-builder /usr/local /usr/local
 WORKDIR /app
 COPY crypto_engine/ /app/crypto_engine/
 RUN cmake -S crypto_engine -B crypto_engine/build -GNinja -DCMAKE_BUILD_TYPE=Release \
-    && cmake --build crypto_engine/build
+    && cmake --build crypto_engine/build \
+    && ctest --test-dir crypto_engine/build --output-on-failure
 
 FROM debian:bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
