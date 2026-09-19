@@ -54,7 +54,32 @@ int main(void) {
         goto cleanup;
     }
 
-    printf("AES-256-GCM round-trip: BASARILI\n");
+    OPENSSL_cleanse(decrypted, decrypted_length);
+    free(decrypted);
+    decrypted = NULL;
+    decrypted_length = 0;
+
+    tag[0] ^= 0x01;
+
+    if (aes_gcm_decrypt(
+            key,
+            nonce,
+            ciphertext,
+            ciphertext_length,
+            tag,
+            &decrypted,
+            &decrypted_length
+        ) == 0) {
+        fprintf(stderr, "Bozuk GCM tag kabul edildi\n");
+        goto cleanup;
+    }
+
+    if (decrypted != NULL || decrypted_length != 0) {
+        fprintf(stderr, "Basarisiz sifre cozme veri dondurdu\n");
+        goto cleanup;
+    }
+
+    printf("AES-256-GCM round-trip ve bozuk tag reddi: BASARILI\n");
     result = EXIT_SUCCESS;
 
 cleanup:
