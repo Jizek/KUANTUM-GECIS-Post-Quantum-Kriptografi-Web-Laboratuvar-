@@ -17,6 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     cmake \
     libcjson-dev \
+    libssl-dev \
     ninja-build \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=liboqs-builder /usr/local /usr/local

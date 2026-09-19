@@ -7,6 +7,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 set(CMAKE_C_FLAGS_RELEASE "-O3 -Wall -Wextra")
 
 find_package(PkgConfig QUIET)
+find_package(OpenSSL REQUIRED)
 
 find_path(LIBOQS_INCLUDE_DIR oqs/oqs.h PATHS /usr/local/include /usr/include)
 find_library(LIBOQS_LIBRARY NAMES oqs liboqs PATHS /usr/local/lib /usr/lib)
@@ -31,6 +32,14 @@ target_link_libraries(crypto_engine
     ${CJSON_LIBRARY}
 )
 
+add_library(aes_gcm STATIC
+    src/aes_gcm.c
+)
+
+target_link_libraries(aes_gcm
+    OpenSSL::Crypto
+)
+
 include(CTest)
 
 if(BUILD_TESTING)
@@ -45,5 +54,18 @@ if(BUILD_TESTING)
     add_test(
         NAME mlkem_roundtrip
         COMMAND mlkem_roundtrip_test
+    )
+
+    add_executable(aes_gcm_roundtrip_test
+        tests/test_aes_gcm_roundtrip.c
+    )
+
+    target_link_libraries(aes_gcm_roundtrip_test
+        aes_gcm
+    )
+
+    add_test(
+        NAME aes_gcm_roundtrip
+        COMMAND aes_gcm_roundtrip_test
     )
 endif()
