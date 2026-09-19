@@ -8,3 +8,12 @@ __pycache__/
 .venv/
 env/
 venv/
+
+# Kişisel editor ve rapor dosyalari
+.vscode/
+output/
+tmp/
+
+# Yerel CMake derleme klasorleri
+build/
+cmake-build-*/
