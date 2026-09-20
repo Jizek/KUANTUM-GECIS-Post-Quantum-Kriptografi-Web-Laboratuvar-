@@ -1,9 +1,8 @@
 import base64
 import os
 
-
-from httpx import AsyncClient
 import pytest
+from httpx import AsyncClient
 
 RUN_REAL_ENGINE_TESTS = os.getenv("RUN_REAL_ENGINE_TESTS", "false").lower() == "true"
 PQC_API_URL = os.getenv("PQC_API_URL", "http://localhost:8000")
