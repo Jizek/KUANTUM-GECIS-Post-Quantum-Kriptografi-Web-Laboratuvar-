@@ -171,12 +171,14 @@ async def test_mock_engine_all_mlkem_levels():
         assert len(ct_bytes) == ct_size
         assert len(ss_bytes) == ss_size
 
-        dec = handle_request({
-            "op": "decapsulate",
-            "algorithm": alg,
-            "ciphertext": enc["ciphertext"],
-            "secret_key": kp["secret_key"],
-        })
+        dec = handle_request(
+            {
+                "op": "decapsulate",
+                "algorithm": alg,
+                "ciphertext": enc["ciphertext"],
+                "secret_key": kp["secret_key"],
+            }
+        )
         assert dec["status"] == "ok"
         dec_ss_bytes = base64.b64decode(dec["shared_secret"])
         assert dec_ss_bytes == ss_bytes
@@ -262,23 +264,27 @@ async def test_mock_engine_encrypt_decrypt():
     plaintext_bytes = b"test data for AES-GCM"
     plaintext_b64 = base64.b64encode(plaintext_bytes).decode()
 
-    enc_result = handle_request({
-        "op": "encrypt",
-        "plaintext_b64": plaintext_b64,
-        "key_b64": key,
-    })
+    enc_result = handle_request(
+        {
+            "op": "encrypt",
+            "plaintext_b64": plaintext_b64,
+            "key_b64": key,
+        }
+    )
     assert enc_result["status"] == "ok"
     assert "ciphertext_b64" in enc_result
     assert "nonce_b64" in enc_result
     assert "tag_b64" in enc_result
 
-    dec_result = handle_request({
-        "op": "decrypt",
-        "ciphertext_b64": enc_result["ciphertext_b64"],
-        "nonce_b64": enc_result["nonce_b64"],
-        "tag_b64": enc_result["tag_b64"],
-        "key_b64": key,
-    })
+    dec_result = handle_request(
+        {
+            "op": "decrypt",
+            "ciphertext_b64": enc_result["ciphertext_b64"],
+            "nonce_b64": enc_result["nonce_b64"],
+            "tag_b64": enc_result["tag_b64"],
+            "key_b64": key,
+        }
+    )
     assert dec_result["status"] == "ok"
     recovered = base64.b64decode(dec_result["plaintext_b64"])
     assert recovered == plaintext_bytes

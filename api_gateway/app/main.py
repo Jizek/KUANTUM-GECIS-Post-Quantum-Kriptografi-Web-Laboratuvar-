@@ -23,7 +23,6 @@ app.include_router(benchmark.router)
 app.include_router(hybrid.router)
 
 
-
 @app.exception_handler(UDSTimeoutError)
 async def uds_timeout_handler(_request: Request, exc: UDSTimeoutError) -> JSONResponse:
     return JSONResponse(status_code=504, content={"detail": str(exc)})

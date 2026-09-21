@@ -120,7 +120,6 @@ def handle_request(data: dict[str, Any]) -> dict[str, Any]:
             "execution_time_us": round(elapsed, 2),
         }
 
-
     if op == "encrypt":
         plaintext_b64 = data.get("plaintext_b64")
         key_b64 = data.get("key_b64")
@@ -181,4 +180,3 @@ def handle_request(data: dict[str, Any]) -> dict[str, Any]:
         }
 
     return {"status": "error", "error_message": f"unknown operation: {op}"}
-

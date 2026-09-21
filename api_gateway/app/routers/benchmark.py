@@ -119,11 +119,7 @@ async def run_benchmark(req: BenchmarkRunRequest) -> BenchmarkResponse:
             encrypt_or_encap_us=round(mlkem_data[alg]["encap_ns"] / req.iterations / 1000.0, 2),
             decrypt_or_decap_us=round(mlkem_data[alg]["decap_ns"] / req.iterations / 1000.0, 2),
             total_us=round(
-                (
-                    mlkem_data[alg]["keygen_ns"]
-                    + mlkem_data[alg]["encap_ns"]
-                    + mlkem_data[alg]["decap_ns"]
-                )
+                (mlkem_data[alg]["keygen_ns"] + mlkem_data[alg]["encap_ns"] + mlkem_data[alg]["decap_ns"])
                 / req.iterations
                 / 1000.0,
                 2,
@@ -139,4 +135,3 @@ async def run_benchmark(req: BenchmarkRunRequest) -> BenchmarkResponse:
         iterations=req.iterations,
         results=[rsa_item, *mlkem_items],
     )
-
