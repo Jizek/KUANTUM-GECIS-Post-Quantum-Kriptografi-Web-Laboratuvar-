@@ -7,6 +7,8 @@ MLKEM768_SK_BYTES = 2400
 MLKEM768_CT_BYTES = 1088
 MLKEM768_SS_BYTES = 32
 
+_shared_secrets: dict[str, str] = {}
+
 
 def _b64(size: int) -> str:
     return base64.b64encode(os.urandom(size)).decode()
@@ -48,6 +50,7 @@ def handle_request(data: dict) -> dict:
         start = time.perf_counter_ns()
         ct = _b64(MLKEM768_CT_BYTES)
         ss = _b64(MLKEM768_SS_BYTES)
+        _shared_secrets[ct] = ss
         elapsed = (time.perf_counter_ns() - start) / 1000.0
         return {
             "status": "ok",
@@ -78,7 +81,9 @@ def handle_request(data: dict) -> dict:
                 "error_message": f"secret_key must be {MLKEM768_SK_BYTES} bytes, got {len(sk_bytes)}",
             }
         start = time.perf_counter_ns()
-        ss = _b64(MLKEM768_SS_BYTES)
+        ss = _shared_secrets.get(ciphertext)
+        if ss is None:
+            return {"status": "error", "error_message": "unknown ciphertext"}
         elapsed = (time.perf_counter_ns() - start) / 1000.0
         return {
             "status": "ok",

@@ -70,6 +70,8 @@ async def test_decapsulate(client: AsyncClient):
     assert data["status"] == "ok"
     ss_bytes = base64.b64decode(data["shared_secret"])
     assert len(ss_bytes) == MLKEM768_SS_BYTES
+    enc_ss_bytes = base64.b64decode(enc_data["shared_secret"])
+    assert ss_bytes == enc_ss_bytes
 
 
 @pytest.mark.asyncio
