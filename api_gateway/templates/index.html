@@ -3,19 +3,19 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="Post-Quantum Cryptography Benchmark Laboratory — Compare RSA-2048 vs ML-KEM-768 performance, generate keypairs, encapsulate, and decapsulate using liboqs.">
+    <meta name="description" content="Post-Quantum Cryptography Benchmark Laboratory — Compare RSA-2048 vs ML-KEM-512, ML-KEM-768, and ML-KEM-1024 performance, key sizes, and AES-256-GCM hybrid encryption.">
     <title>PQC Benchmark Lab — Post-Quantum Cryptography</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=2">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div class="app-container">
         <header>
-            <h1>PQC Benchmark Lab <span class="badge">ML-KEM-768</span></h1>
-            <p>Post-Quantum Key Encapsulation — Interactive Testing &amp; Performance Analysis</p>
+            <h1>PQC Benchmark Lab <span class="badge">ML-KEM-512 / 768 / 1024</span></h1>
+            <p>Post-Quantum Key Encapsulation (FIPS 203) — Interactive Testing &amp; Performance Analysis</p>
         </header>
 
         <div class="grid grid-2">
@@ -72,13 +72,159 @@
                     <canvas id="latency-chart"></canvas>
                 </div>
 
-                <div class="benchmark-stats" id="bench-stats"></div>
+                <div class="benchmark-stats" id="bench-stats">
+                    <div class="stat-card" id="card-rsa">
+                        <div class="stat-header">
+                            <span class="algo-tag algo-tag-classic">RSA-2048</span>
+                        </div>
+                        <div class="stat-value" id="val-rsa">-- µs</div>
+                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-sub">PK: 294 B | CT: 256 B | SS: 32 B</div>
+                    </div>
+                    <div class="stat-card" id="card-mlkem512">
+                        <div class="stat-header">
+                            <span class="algo-tag algo-tag-pqc">ML-KEM-512</span>
+                        </div>
+                        <div class="stat-value" id="val-mlkem512">-- µs</div>
+                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-sub">PK: 800 B | CT: 768 B | SS: 32 B</div>
+                    </div>
+                    <div class="stat-card" id="card-mlkem768">
+                        <div class="stat-header">
+                            <span class="algo-tag algo-tag-pqc">ML-KEM-768</span>
+                        </div>
+                        <div class="stat-value" id="val-mlkem768">-- µs</div>
+                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-sub">PK: 1184 B | CT: 1088 B | SS: 32 B</div>
+                    </div>
+                    <div class="stat-card" id="card-mlkem1024">
+                        <div class="stat-header">
+                            <span class="algo-tag algo-tag-pqc">ML-KEM-1024</span>
+                        </div>
+                        <div class="stat-value" id="val-mlkem1024">-- µs</div>
+                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-sub">PK: 1568 B | CT: 1568 B | SS: 32 B</div>
+                    </div>
+                </div>
+
+                <div class="benchmark-table-container">
+                    <table class="benchmark-table" id="benchmark-table">
+                        <thead>
+                            <tr>
+                                <th>Algorithm</th>
+                                <th>Total Latency (µs)</th>
+                                <th>Keygen (µs)</th>
+                                <th>Encap/Encrypt (µs)</th>
+                                <th>Decap/Decrypt (µs)</th>
+                                <th>Public Key (B)</th>
+                                <th>Ciphertext (B)</th>
+                                <th>Shared Secret (B)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="benchmark-tbody">
+                            <tr id="row-rsa">
+                                <td class="algo-cell"><span class="algo-tag algo-tag-classic">RSA-2048</span></td>
+                                <td class="num-cell val-total">--</td>
+                                <td class="num-cell val-keygen">--</td>
+                                <td class="num-cell val-encap">--</td>
+                                <td class="num-cell val-decap">--</td>
+                                <td class="num-cell">294</td>
+                                <td class="num-cell">256</td>
+                                <td class="num-cell">32</td>
+                            </tr>
+                            <tr id="row-mlkem512">
+                                <td class="algo-cell"><span class="algo-tag algo-tag-pqc">ML-KEM-512</span></td>
+                                <td class="num-cell val-total">--</td>
+                                <td class="num-cell val-keygen">--</td>
+                                <td class="num-cell val-encap">--</td>
+                                <td class="num-cell val-decap">--</td>
+                                <td class="num-cell">800</td>
+                                <td class="num-cell">768</td>
+                                <td class="num-cell">32</td>
+                            </tr>
+                            <tr id="row-mlkem768">
+                                <td class="algo-cell"><span class="algo-tag algo-tag-pqc">ML-KEM-768</span></td>
+                                <td class="num-cell val-total">--</td>
+                                <td class="num-cell val-keygen">--</td>
+                                <td class="num-cell val-encap">--</td>
+                                <td class="num-cell val-decap">--</td>
+                                <td class="num-cell">1184</td>
+                                <td class="num-cell">1088</td>
+                                <td class="num-cell">32</td>
+                            </tr>
+                            <tr id="row-mlkem1024">
+                                <td class="algo-cell"><span class="algo-tag algo-tag-pqc">ML-KEM-1024</span></td>
+                                <td class="num-cell val-total">--</td>
+                                <td class="num-cell val-keygen">--</td>
+                                <td class="num-cell val-encap">--</td>
+                                <td class="num-cell val-decap">--</td>
+                                <td class="num-cell">1568</td>
+                                <td class="num-cell">1568</td>
+                                <td class="num-cell">32</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
 
                 <div class="status-bar" id="bench-status">Ready</div>
+            </div>
+
+            <div class="card card-full" id="card-hybrid">
+                <div class="card-title">
+                    <span class="icon">🔒</span>
+                    Hibrit Veri Şifreleme (AES-256-GCM)
+                </div>
+
+                <div class="hybrid-flow-indicator">
+                    <span class="flow-step">ML-KEM-768 Keypair</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step">Encapsulate</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step">Shared Secret = AES Key</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step">AES-256-GCM Encrypt</span>
+                </div>
+
+                <div class="field-group">
+                    <label for="hybrid-plaintext">Düz Metin (Plaintext)</label>
+                    <textarea class="input-field" id="hybrid-plaintext" placeholder="Şifrelemek istediğiniz metni buraya yazın…"></textarea>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="btn-hybrid-encrypt">🔐 Şifrele</button>
+                    <button class="btn btn-secondary" id="btn-hybrid-decrypt">🔓 Çöz</button>
+                </div>
+
+                <div class="hybrid-grid">
+                    <div class="field-group">
+                        <label for="hybrid-kem-ct">KEM Ciphertext (1088 B)</label>
+                        <textarea class="output-field" id="hybrid-kem-ct" readonly placeholder="ML-KEM ciphertext…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="hybrid-aes-ct">AES Ciphertext</label>
+                        <textarea class="output-field" id="hybrid-aes-ct" readonly placeholder="AES-256-GCM ciphertext…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="hybrid-nonce">Nonce (12 B)</label>
+                        <textarea class="output-field" id="hybrid-nonce" readonly placeholder="GCM nonce…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="hybrid-tag">Tag (16 B)</label>
+                        <textarea class="output-field" id="hybrid-tag" readonly placeholder="Authentication tag…"></textarea>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label for="hybrid-decrypted">Çözülmüş Metin (Decrypted)</label>
+                    <textarea class="output-field decrypted-highlight" id="hybrid-decrypted" readonly placeholder="Çözülmüş metin burada görünecek…"></textarea>
+                </div>
+
+                <div class="status-bar" id="hybrid-status">Ready</div>
             </div>
         </div>
     </div>
 
-    <script src="/static/js/dashboard.js"></script>
+    <script src="/static/js/dashboard.js?v=2"></script>
 </body>
 </html>
+

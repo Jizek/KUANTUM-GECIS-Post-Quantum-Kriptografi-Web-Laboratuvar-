@@ -1,4 +1,5 @@
 #include "pqc_kem.h"
+#include "base64_util.h"
 
 #include <oqs/oqs.h>
 #include <stdint.h>
@@ -8,7 +9,7 @@
 
 static const char B64_TABLE[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
-static char *base64_encode(const uint8_t *data, size_t input_length) {
+char *base64_encode(const uint8_t *data, size_t input_length) {
     size_t output_length = 4 * ((input_length + 2) / 3);
     char *encoded = malloc(output_length + 1);
     if (!encoded) {
@@ -37,7 +38,7 @@ static char *base64_encode(const uint8_t *data, size_t input_length) {
     return encoded;
 }
 
-static uint8_t *base64_decode(const char *data, size_t *output_length) {
+uint8_t *base64_decode(const char *data, size_t *output_length) {
     size_t input_length = strlen(data);
     if (input_length % 4 != 0) {
         return NULL;

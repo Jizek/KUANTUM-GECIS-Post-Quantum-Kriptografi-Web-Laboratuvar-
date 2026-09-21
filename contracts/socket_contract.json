@@ -43,6 +43,32 @@
         "shared_secret": "<base64-encoded-32-bytes>",
         "execution_time_us": 0
       }
+    },
+    "encrypt": {
+      "request": {
+        "op": "encrypt",
+        "plaintext_b64": "<base64-encoded-plaintext>",
+        "key_b64": "<base64-encoded-32-bytes>"
+      },
+      "response": {
+        "status": "ok",
+        "ciphertext_b64": "<base64-encoded-ciphertext>",
+        "nonce_b64": "<base64-encoded-12-bytes>",
+        "tag_b64": "<base64-encoded-16-bytes>"
+      }
+    },
+    "decrypt": {
+      "request": {
+        "op": "decrypt",
+        "ciphertext_b64": "<base64-encoded-ciphertext>",
+        "nonce_b64": "<base64-encoded-12-bytes>",
+        "tag_b64": "<base64-encoded-16-bytes>",
+        "key_b64": "<base64-encoded-32-bytes>"
+      },
+      "response": {
+        "status": "ok",
+        "plaintext_b64": "<base64-encoded-plaintext>"
+      }
     }
   },
   "error_response": {
@@ -52,7 +78,7 @@
   "field_definitions": {
     "op": {
       "type": "string",
-      "enum": ["keypair", "encapsulate", "decapsulate"]
+      "enum": ["keypair", "encapsulate", "decapsulate", "encrypt", "decrypt"]
     },
     "algorithm": {
       "type": "string",
@@ -77,6 +103,34 @@
       "type": "string",
       "format": "base64",
       "decoded_size_bytes": 32
+    },
+    "plaintext_b64": {
+      "type": "string",
+      "format": "base64",
+      "description": "Base64-encoded plaintext data"
+    },
+    "ciphertext_b64": {
+      "type": "string",
+      "format": "base64",
+      "description": "Base64-encoded AES-GCM ciphertext"
+    },
+    "nonce_b64": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 12,
+      "description": "Base64-encoded 12-byte GCM nonce"
+    },
+    "tag_b64": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 16,
+      "description": "Base64-encoded 16-byte GCM authentication tag"
+    },
+    "key_b64": {
+      "type": "string",
+      "format": "base64",
+      "decoded_size_bytes": 32,
+      "description": "Base64-encoded 32-byte AES-256 key (typically ML-KEM shared_secret)"
     },
     "execution_time_us": {
       "type": "number",

@@ -25,11 +25,13 @@ add_executable(crypto_engine
     src/main.c
     src/server.c
     src/pqc_kem.c
+    src/aes_gcm.c
 )
 
 target_link_libraries(crypto_engine
     ${LIBOQS_LIBRARY}
     ${CJSON_LIBRARY}
+    OpenSSL::Crypto
 )
 
 add_library(aes_gcm STATIC

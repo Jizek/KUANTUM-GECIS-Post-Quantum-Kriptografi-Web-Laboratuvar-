@@ -90,3 +90,41 @@ class BenchmarkResultItem(BaseModel):
 class BenchmarkResponse(BaseModel):
     iterations: int
     results: list[BenchmarkResultItem]
+
+
+class HybridEncryptRequest(BaseModel):
+    plaintext: str = Field(min_length=1, max_length=100000)
+
+
+class HybridEncryptResponse(BaseModel):
+    status: str
+    kem_ciphertext: Base64Str
+    secret_key: Base64Str
+    aes_ciphertext: Base64Str
+    nonce: Base64Str
+    tag: Base64Str
+    execution_time_us: float
+
+    @field_validator("kem_ciphertext", "secret_key", "aes_ciphertext", "nonce", "tag")
+    @classmethod
+    def validate_base64_fields(cls, v: str) -> str:
+        return _validate_base64(v)
+
+
+class HybridDecryptRequest(BaseModel):
+    kem_ciphertext: Base64Str
+    secret_key: Base64Str
+    aes_ciphertext: Base64Str
+    nonce: Base64Str
+    tag: Base64Str
+
+    @field_validator("kem_ciphertext", "secret_key", "aes_ciphertext", "nonce", "tag")
+    @classmethod
+    def validate_base64_fields(cls, v: str) -> str:
+        return _validate_base64(v)
+
+
+class HybridDecryptResponse(BaseModel):
+    status: str
+    plaintext: str
+    execution_time_us: float

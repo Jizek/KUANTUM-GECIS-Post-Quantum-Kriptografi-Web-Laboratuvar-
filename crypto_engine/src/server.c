@@ -1,8 +1,11 @@
 #include "server.h"
+#include "aes_gcm.h"
+#include "base64_util.h"
 #include "pqc_kem.h"
 
 #include <cjson/cJSON.h>
 #include <errno.h>
+#include <openssl/crypto.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,6 +43,176 @@ static void send_error_response(int client_fd, const char *message) {
     cJSON_Delete(resp);
 }
 
+static void handle_encrypt(int client_fd, cJSON *req) {
+    cJSON *pt_item = cJSON_GetObjectItemCaseSensitive(req, "plaintext_b64");
+    cJSON *key_item = cJSON_GetObjectItemCaseSensitive(req, "key_b64");
+
+    if (!pt_item || !cJSON_IsString(pt_item) || !pt_item->valuestring ||
+        !key_item || !cJSON_IsString(key_item) || !key_item->valuestring) {
+        send_error_response(client_fd, "missing plaintext_b64 or key_b64 for encrypt");
+        return;
+    }
+
+    size_t key_len = 0;
+    uint8_t *key = base64_decode(key_item->valuestring, &key_len);
+    if (!key) {
+        send_error_response(client_fd, "invalid base64 key");
+        return;
+    }
+    if (key_len != AES_GCM_KEY_BYTES) {
+        OPENSSL_cleanse(key, key_len);
+        free(key);
+        send_error_response(client_fd, "key must be 32 bytes for AES-256-GCM");
+        return;
+    }
+
+    size_t pt_len = 0;
+    uint8_t *plaintext = base64_decode(pt_item->valuestring, &pt_len);
+    if (!plaintext) {
+        OPENSSL_cleanse(key, key_len);
+        free(key);
+        send_error_response(client_fd, "invalid base64 plaintext");
+        return;
+    }
+
+    uint8_t nonce[AES_GCM_NONCE_BYTES];
+    uint8_t tag[AES_GCM_TAG_BYTES];
+    uint8_t *ciphertext = NULL;
+    size_t ct_len = 0;
+
+    int rc = aes_gcm_encrypt(key, plaintext, pt_len, nonce, &ciphertext, &ct_len, tag);
+
+    OPENSSL_cleanse(key, key_len);
+    free(key);
+    free(plaintext);
+
+    if (rc != 0) {
+        send_error_response(client_fd, "AES-GCM encryption failed");
+        return;
+    }
+
+    char *ct_b64 = base64_encode(ciphertext, ct_len);
+    char *nonce_b64 = base64_encode(nonce, AES_GCM_NONCE_BYTES);
+    char *tag_b64 = base64_encode(tag, AES_GCM_TAG_BYTES);
+
+    free(ciphertext);
+
+    if (!ct_b64 || !nonce_b64 || !tag_b64) {
+        free(ct_b64);
+        free(nonce_b64);
+        free(tag_b64);
+        send_error_response(client_fd, "base64 encoding failed");
+        return;
+    }
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "status", "ok");
+    cJSON_AddStringToObject(resp, "ciphertext_b64", ct_b64);
+    cJSON_AddStringToObject(resp, "nonce_b64", nonce_b64);
+    cJSON_AddStringToObject(resp, "tag_b64", tag_b64);
+
+    send_json_response(client_fd, resp);
+
+    free(ct_b64);
+    free(nonce_b64);
+    free(tag_b64);
+    cJSON_Delete(resp);
+}
+
+static void handle_decrypt(int client_fd, cJSON *req) {
+    cJSON *ct_item = cJSON_GetObjectItemCaseSensitive(req, "ciphertext_b64");
+    cJSON *nonce_item = cJSON_GetObjectItemCaseSensitive(req, "nonce_b64");
+    cJSON *tag_item = cJSON_GetObjectItemCaseSensitive(req, "tag_b64");
+    cJSON *key_item = cJSON_GetObjectItemCaseSensitive(req, "key_b64");
+
+    if (!ct_item || !cJSON_IsString(ct_item) || !ct_item->valuestring ||
+        !nonce_item || !cJSON_IsString(nonce_item) || !nonce_item->valuestring ||
+        !tag_item || !cJSON_IsString(tag_item) || !tag_item->valuestring ||
+        !key_item || !cJSON_IsString(key_item) || !key_item->valuestring) {
+        send_error_response(client_fd, "missing ciphertext_b64, nonce_b64, tag_b64, or key_b64 for decrypt");
+        return;
+    }
+
+    size_t key_len = 0;
+    uint8_t *key = base64_decode(key_item->valuestring, &key_len);
+    if (!key) {
+        send_error_response(client_fd, "invalid base64 key");
+        return;
+    }
+    if (key_len != AES_GCM_KEY_BYTES) {
+        OPENSSL_cleanse(key, key_len);
+        free(key);
+        send_error_response(client_fd, "key must be 32 bytes for AES-256-GCM");
+        return;
+    }
+
+    size_t nonce_len = 0;
+    uint8_t *nonce = base64_decode(nonce_item->valuestring, &nonce_len);
+    if (!nonce || nonce_len != AES_GCM_NONCE_BYTES) {
+        free(nonce);
+        OPENSSL_cleanse(key, key_len);
+        free(key);
+        send_error_response(client_fd, "nonce must be 12 bytes");
+        return;
+    }
+
+    size_t tag_len = 0;
+    uint8_t *tag = base64_decode(tag_item->valuestring, &tag_len);
+    if (!tag || tag_len != AES_GCM_TAG_BYTES) {
+        free(tag);
+        free(nonce);
+        OPENSSL_cleanse(key, key_len);
+        free(key);
+        send_error_response(client_fd, "tag must be 16 bytes");
+        return;
+    }
+
+    size_t ct_len = 0;
+    uint8_t *ciphertext = base64_decode(ct_item->valuestring, &ct_len);
+    if (!ciphertext) {
+        free(tag);
+        free(nonce);
+        OPENSSL_cleanse(key, key_len);
+        free(key);
+        send_error_response(client_fd, "invalid base64 ciphertext");
+        return;
+    }
+
+    uint8_t *plaintext = NULL;
+    size_t pt_len = 0;
+
+    int rc = aes_gcm_decrypt(key, nonce, ciphertext, ct_len, tag, &plaintext, &pt_len);
+
+    OPENSSL_cleanse(key, key_len);
+    free(key);
+    free(nonce);
+    free(tag);
+    free(ciphertext);
+
+    if (rc != 0) {
+        send_error_response(client_fd, "AES-GCM decryption failed");
+        return;
+    }
+
+    char *pt_b64 = base64_encode(plaintext, pt_len);
+    OPENSSL_cleanse(plaintext, pt_len);
+    free(plaintext);
+
+    if (!pt_b64) {
+        send_error_response(client_fd, "base64 encoding failed");
+        return;
+    }
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "status", "ok");
+    cJSON_AddStringToObject(resp, "plaintext_b64", pt_b64);
+
+    send_json_response(client_fd, resp);
+
+    free(pt_b64);
+    cJSON_Delete(resp);
+}
+
 static void process_request(int client_fd, const char *raw_json) {
     cJSON *req = cJSON_Parse(raw_json);
     if (!req) {
@@ -56,12 +229,15 @@ static void process_request(int client_fd, const char *raw_json) {
 
     const char *op = op_item->valuestring;
 
-    cJSON *alg_item = cJSON_GetObjectItemCaseSensitive(req, "algorithm");
-    if (alg_item && cJSON_IsString(alg_item) && alg_item->valuestring) {
-        if (strcmp(alg_item->valuestring, PQC_ALGORITHM) != 0) {
-            send_error_response(client_fd, "unsupported algorithm");
-            cJSON_Delete(req);
-            return;
+    /* encrypt / decrypt ops do not require the "algorithm" field */
+    if (strcmp(op, "encrypt") != 0 && strcmp(op, "decrypt") != 0) {
+        cJSON *alg_item = cJSON_GetObjectItemCaseSensitive(req, "algorithm");
+        if (alg_item && cJSON_IsString(alg_item) && alg_item->valuestring) {
+            if (strcmp(alg_item->valuestring, PQC_ALGORITHM) != 0) {
+                send_error_response(client_fd, "unsupported algorithm");
+                cJSON_Delete(req);
+                return;
+            }
         }
     }
 
@@ -148,6 +324,10 @@ static void process_request(int client_fd, const char *raw_json) {
 
         free(ss_b64);
         cJSON_Delete(resp);
+    } else if (strcmp(op, "encrypt") == 0) {
+        handle_encrypt(client_fd, req);
+    } else if (strcmp(op, "decrypt") == 0) {
+        handle_decrypt(client_fd, req);
     } else {
         send_error_response(client_fd, "unknown operation");
     }
