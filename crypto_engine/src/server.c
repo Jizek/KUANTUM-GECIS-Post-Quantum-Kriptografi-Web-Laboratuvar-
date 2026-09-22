@@ -228,16 +228,18 @@ static void process_request(int client_fd, const char *raw_json) {
     }
 
     const char *op = op_item->valuestring;
+    const char *algorithm = PQC_DEFAULT_ALGORITHM;
 
     /* encrypt / decrypt ops do not require the "algorithm" field */
     if (strcmp(op, "encrypt") != 0 && strcmp(op, "decrypt") != 0) {
         cJSON *alg_item = cJSON_GetObjectItemCaseSensitive(req, "algorithm");
         if (alg_item && cJSON_IsString(alg_item) && alg_item->valuestring) {
-            if (strcmp(alg_item->valuestring, PQC_ALGORITHM) != 0) {
-                send_error_response(client_fd, "unsupported algorithm");
-                cJSON_Delete(req);
-                return;
-            }
+            algorithm = alg_item->valuestring;
+        }
+        if (!pqc_is_supported_algorithm(algorithm)) {
+            send_error_response(client_fd, "unsupported algorithm");
+            cJSON_Delete(req);
+            return;
         }
     }
 
@@ -246,7 +248,7 @@ static void process_request(int client_fd, const char *raw_json) {
         char *sk_b64 = NULL;
         uint64_t latency = 0;
 
-        if (pqc_generate_keypair(&pk_b64, &sk_b64, &latency) != 0) {
+        if (pqc_generate_keypair(algorithm, &pk_b64, &sk_b64, &latency) != 0) {
             send_error_response(client_fd, "keypair generation failed");
             cJSON_Delete(req);
             return;
@@ -254,7 +256,7 @@ static void process_request(int client_fd, const char *raw_json) {
 
         cJSON *resp = cJSON_CreateObject();
         cJSON_AddStringToObject(resp, "status", "ok");
-        cJSON_AddStringToObject(resp, "algorithm", PQC_ALGORITHM);
+        cJSON_AddStringToObject(resp, "algorithm", algorithm);
         cJSON_AddStringToObject(resp, "public_key", pk_b64);
         cJSON_AddStringToObject(resp, "secret_key", sk_b64);
         cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
@@ -276,7 +278,7 @@ static void process_request(int client_fd, const char *raw_json) {
         char *ss_b64 = NULL;
         uint64_t latency = 0;
 
-        if (pqc_encapsulate(pk_item->valuestring, &ct_b64, &ss_b64, &latency) != 0) {
+        if (pqc_encapsulate(algorithm, pk_item->valuestring, &ct_b64, &ss_b64, &latency) != 0) {
             send_error_response(client_fd, "encapsulation failed");
             cJSON_Delete(req);
             return;
@@ -284,7 +286,7 @@ static void process_request(int client_fd, const char *raw_json) {
 
         cJSON *resp = cJSON_CreateObject();
         cJSON_AddStringToObject(resp, "status", "ok");
-        cJSON_AddStringToObject(resp, "algorithm", PQC_ALGORITHM);
+        cJSON_AddStringToObject(resp, "algorithm", algorithm);
         cJSON_AddStringToObject(resp, "ciphertext", ct_b64);
         cJSON_AddStringToObject(resp, "shared_secret", ss_b64);
         cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
@@ -308,7 +310,7 @@ static void process_request(int client_fd, const char *raw_json) {
         char *ss_b64 = NULL;
         uint64_t latency = 0;
 
-        if (pqc_decapsulate(ct_item->valuestring, sk_item->valuestring, &ss_b64, &latency) != 0) {
+        if (pqc_decapsulate(algorithm, ct_item->valuestring, sk_item->valuestring, &ss_b64, &latency) != 0) {
             send_error_response(client_fd, "decapsulation failed");
             cJSON_Delete(req);
             return;
@@ -316,7 +318,7 @@ static void process_request(int client_fd, const char *raw_json) {
 
         cJSON *resp = cJSON_CreateObject();
         cJSON_AddStringToObject(resp, "status", "ok");
-        cJSON_AddStringToObject(resp, "algorithm", PQC_ALGORITHM);
+        cJSON_AddStringToObject(resp, "algorithm", algorithm);
         cJSON_AddStringToObject(resp, "shared_secret", ss_b64);
         cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
 

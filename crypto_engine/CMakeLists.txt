@@ -47,6 +47,7 @@ include(CTest)
 if(BUILD_TESTING)
     add_executable(mlkem_roundtrip_test
         tests/test_mlkem_roundtrip.c
+        src/pqc_kem.c
     )
 
     target_link_libraries(mlkem_roundtrip_test

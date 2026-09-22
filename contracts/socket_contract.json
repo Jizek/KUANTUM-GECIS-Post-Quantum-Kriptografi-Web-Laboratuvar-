@@ -82,22 +82,31 @@
     },
     "algorithm": {
       "type": "string",
-      "enum": ["ML-KEM-768"]
+      "enum": ["ML-KEM-512", "ML-KEM-768"]
     },
     "public_key": {
       "type": "string",
       "format": "base64",
-      "decoded_size_bytes": 1184
+      "decoded_size_bytes_by_algorithm": {
+        "ML-KEM-512": 800,
+        "ML-KEM-768": 1184
+      }
     },
     "secret_key": {
       "type": "string",
       "format": "base64",
-      "decoded_size_bytes": 2400
+      "decoded_size_bytes_by_algorithm": {
+        "ML-KEM-512": 1632,
+        "ML-KEM-768": 2400
+      }
     },
     "ciphertext": {
       "type": "string",
       "format": "base64",
-      "decoded_size_bytes": 1088
+      "decoded_size_bytes_by_algorithm": {
+        "ML-KEM-512": 768,
+        "ML-KEM-768": 1088
+      }
     },
     "shared_secret": {
       "type": "string",
