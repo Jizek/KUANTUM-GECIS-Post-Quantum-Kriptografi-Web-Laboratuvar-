@@ -347,6 +347,76 @@ static void handle_sign(int client_fd, cJSON *req, const char *algorithm) {
     cJSON_Delete(resp);
 }
 
+static void handle_verify(int client_fd, cJSON *req, const char *algorithm) {
+    cJSON *message_item = cJSON_GetObjectItemCaseSensitive(req, "message_b64");
+    cJSON *signature_item = cJSON_GetObjectItemCaseSensitive(req, "signature");
+    cJSON *public_key_item = cJSON_GetObjectItemCaseSensitive(req, "public_key");
+
+    if (message_item == NULL || !cJSON_IsString(message_item) ||
+        message_item->valuestring == NULL || signature_item == NULL ||
+        !cJSON_IsString(signature_item) || signature_item->valuestring == NULL ||
+        public_key_item == NULL || !cJSON_IsString(public_key_item) ||
+        public_key_item->valuestring == NULL) {
+        send_error_response(client_fd, "missing message_b64, signature, or public_key for verification");
+        return;
+    }
+
+    size_t message_len = 0;
+    size_t signature_len = 0;
+    size_t public_key_len = 0;
+    uint8_t *message = base64_decode(message_item->valuestring, &message_len);
+    uint8_t *signature = base64_decode(signature_item->valuestring, &signature_len);
+    uint8_t *public_key = base64_decode(public_key_item->valuestring, &public_key_len);
+
+    if (message == NULL || signature == NULL || public_key == NULL) {
+        free(message);
+        free(signature);
+        free(public_key);
+        send_error_response(client_fd, "invalid base64 message, signature, or public_key");
+        return;
+    }
+
+    if (message_len == 0 || message_len > SIGNATURE_MAX_MESSAGE_BYTES) {
+        free(message);
+        free(signature);
+        free(public_key);
+        send_error_response(client_fd, "message must be between 1 and 32768 bytes");
+        return;
+    }
+
+    int is_valid = 0;
+    uint64_t latency = 0;
+    int result = pqc_signature_verify(
+        algorithm,
+        message,
+        message_len,
+        signature,
+        signature_len,
+        public_key,
+        public_key_len,
+        &is_valid,
+        &latency
+    );
+
+    free(message);
+    free(signature);
+    free(public_key);
+
+    if (result != 0) {
+        send_error_response(client_fd, "signature verification failed");
+        return;
+    }
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "status", "ok");
+    cJSON_AddStringToObject(resp, "algorithm", algorithm);
+    cJSON_AddBoolToObject(resp, "valid", is_valid);
+    cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
+
+    send_json_response(client_fd, resp);
+    cJSON_Delete(resp);
+}
+
 static void process_request(int client_fd, const char *raw_json) {
     cJSON *req = cJSON_Parse(raw_json);
     if (!req) {
@@ -363,7 +433,8 @@ static void process_request(int client_fd, const char *raw_json) {
 
     const char *op = op_item->valuestring;
     int is_signature_operation = strcmp(op, "signature_keypair") == 0 ||
-                                 strcmp(op, "sign") == 0;
+                                 strcmp(op, "sign") == 0 ||
+                                 strcmp(op, "verify") == 0;
     const char *algorithm = is_signature_operation
         ? PQC_DEFAULT_SIGNATURE_ALGORITHM
         : PQC_DEFAULT_ALGORITHM;
@@ -388,6 +459,8 @@ static void process_request(int client_fd, const char *raw_json) {
         handle_signature_keypair(client_fd, algorithm);
     } else if (strcmp(op, "sign") == 0) {
         handle_sign(client_fd, req, algorithm);
+    } else if (strcmp(op, "verify") == 0) {
+        handle_verify(client_fd, req, algorithm);
     } else if (strcmp(op, "keypair") == 0) {
         char *pk_b64 = NULL;
         char *sk_b64 = NULL;
