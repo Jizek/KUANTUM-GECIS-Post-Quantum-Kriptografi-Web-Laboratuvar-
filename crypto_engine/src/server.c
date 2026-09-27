@@ -2,6 +2,7 @@
 #include "aes_gcm.h"
 #include "base64_util.h"
 #include "pqc_kem.h"
+#include "pqc_signature.h"
 
 #include <cjson/cJSON.h>
 #include <errno.h>
@@ -213,6 +214,62 @@ static void handle_decrypt(int client_fd, cJSON *req) {
     cJSON_Delete(resp);
 }
 
+static void handle_signature_keypair(int client_fd, const char *algorithm) {
+    uint8_t *public_key = NULL;
+    uint8_t *secret_key = NULL;
+    size_t public_key_len = 0;
+    size_t secret_key_len = 0;
+    uint64_t latency = 0;
+
+    if (pqc_signature_generate_keypair(
+            algorithm,
+            &public_key,
+            &public_key_len,
+            &secret_key,
+            &secret_key_len,
+            &latency
+        ) != 0) {
+        send_error_response(client_fd, "signature keypair generation failed");
+        return;
+    }
+
+    char *pk_b64 = base64_encode(public_key, public_key_len);
+    char *sk_b64 = base64_encode(secret_key, secret_key_len);
+
+    free(public_key);
+    OPENSSL_cleanse(secret_key, secret_key_len);
+    free(secret_key);
+
+    if (pk_b64 == NULL || sk_b64 == NULL) {
+        free(pk_b64);
+        if (sk_b64 != NULL) {
+            OPENSSL_cleanse(sk_b64, strlen(sk_b64));
+            free(sk_b64);
+        }
+        send_error_response(client_fd, "base64 encoding failed");
+        return;
+    }
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "status", "ok");
+    cJSON_AddStringToObject(resp, "algorithm", algorithm);
+    cJSON_AddStringToObject(resp, "public_key", pk_b64);
+    cJSON_AddStringToObject(resp, "secret_key", sk_b64);
+    cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
+
+    send_json_response(client_fd, resp);
+
+    free(pk_b64);
+    OPENSSL_cleanse(sk_b64, strlen(sk_b64));
+    free(sk_b64);
+    cJSON *secret_key_item = cJSON_GetObjectItemCaseSensitive(resp, "secret_key");
+    if (secret_key_item != NULL && cJSON_IsString(secret_key_item) &&
+        secret_key_item->valuestring != NULL) {
+        OPENSSL_cleanse(secret_key_item->valuestring, strlen(secret_key_item->valuestring));
+    }
+    cJSON_Delete(resp);
+}
+
 static void process_request(int client_fd, const char *raw_json) {
     cJSON *req = cJSON_Parse(raw_json);
     if (!req) {
@@ -228,7 +285,10 @@ static void process_request(int client_fd, const char *raw_json) {
     }
 
     const char *op = op_item->valuestring;
-    const char *algorithm = PQC_DEFAULT_ALGORITHM;
+    int is_signature_keypair = strcmp(op, "signature_keypair") == 0;
+    const char *algorithm = is_signature_keypair
+        ? PQC_DEFAULT_SIGNATURE_ALGORITHM
+        : PQC_DEFAULT_ALGORITHM;
 
     /* encrypt / decrypt ops do not require the "algorithm" field */
     if (strcmp(op, "encrypt") != 0 && strcmp(op, "decrypt") != 0) {
@@ -236,14 +296,19 @@ static void process_request(int client_fd, const char *raw_json) {
         if (alg_item && cJSON_IsString(alg_item) && alg_item->valuestring) {
             algorithm = alg_item->valuestring;
         }
-        if (!pqc_is_supported_algorithm(algorithm)) {
+        int is_supported = is_signature_keypair
+            ? pqc_signature_is_supported_algorithm(algorithm)
+            : pqc_is_supported_algorithm(algorithm);
+        if (!is_supported) {
             send_error_response(client_fd, "unsupported algorithm");
             cJSON_Delete(req);
             return;
         }
     }
 
-    if (strcmp(op, "keypair") == 0) {
+    if (strcmp(op, "signature_keypair") == 0) {
+        handle_signature_keypair(client_fd, algorithm);
+    } else if (strcmp(op, "keypair") == 0) {
         char *pk_b64 = NULL;
         char *sk_b64 = NULL;
         uint64_t latency = 0;
