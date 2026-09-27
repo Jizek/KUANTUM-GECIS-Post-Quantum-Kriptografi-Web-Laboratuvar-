@@ -25,6 +25,7 @@ add_executable(crypto_engine
     src/main.c
     src/server.c
     src/pqc_kem.c
+    src/pqc_signature.c
     src/aes_gcm.c
 )
 
@@ -70,5 +71,19 @@ if(BUILD_TESTING)
     add_test(
         NAME aes_gcm_roundtrip
         COMMAND aes_gcm_roundtrip_test
+    )
+
+    add_executable(mldsa_roundtrip_test
+        tests/test_mldsa_roundtrip.c
+        src/pqc_signature.c
+    )
+
+    target_link_libraries(mldsa_roundtrip_test
+        ${LIBOQS_LIBRARY}
+    )
+
+    add_test(
+        NAME mldsa_roundtrip
+        COMMAND mldsa_roundtrip_test
     )
 endif()
