@@ -14,6 +14,7 @@ int main(void) {
     uint8_t *public_key = NULL;
     uint8_t *secret_key = NULL;
     uint8_t *signature = NULL;
+    uint8_t *invalid_signature = NULL;
     size_t public_key_len = 0;
     size_t secret_key_len = 0;
     size_t signature_len = 0;
@@ -37,6 +38,20 @@ int main(void) {
             &keypair_us
         ) != 0) {
         fprintf(stderr, "ML-DSA-65 anahtar cifti uretilemedi\n");
+        goto cleanup;
+    }
+
+    if (pqc_signature_sign(
+            algorithm,
+            message,
+            sizeof(message) - 1,
+            secret_key,
+            secret_key_len - 1,
+            &invalid_signature,
+            &signature_len,
+            &sign_us
+        ) == 0 || invalid_signature != NULL) {
+        fprintf(stderr, "Hatali secret key uzunlugu reddedilmedi\n");
         goto cleanup;
     }
 
@@ -69,6 +84,38 @@ int main(void) {
         goto cleanup;
     }
 
+    if (pqc_signature_verify(
+            algorithm,
+            message,
+            sizeof(message) - 1,
+            signature,
+            signature_len,
+            public_key,
+            public_key_len - 1,
+            &is_valid,
+            &verify_us
+        ) == 0) {
+        fprintf(stderr, "Hatali public key uzunlugu reddedilmedi\n");
+        goto cleanup;
+    }
+
+    signature[0] ^= 0x01;
+    if (pqc_signature_verify(
+            algorithm,
+            message,
+            sizeof(message) - 1,
+            signature,
+            signature_len,
+            public_key,
+            public_key_len,
+            &is_valid,
+            &verify_us
+        ) != 0 || is_valid) {
+        fprintf(stderr, "Degistirilmis imza reddedilmedi\n");
+        goto cleanup;
+    }
+    signature[0] ^= 0x01;
+
     changed_message[0] = 'X';
     if (pqc_signature_verify(
             algorithm,
@@ -100,5 +147,6 @@ cleanup:
     free(public_key);
     free(secret_key);
     free(signature);
+    free(invalid_signature);
     return result;
 }
