@@ -178,6 +178,7 @@
     "message_b64": {
       "type": "string",
       "format": "base64",
+      "decoded_min_size_bytes": 1,
       "decoded_max_size_bytes": 32768,
       "description": "Base64-encoded message bytes to sign or verify"
     },

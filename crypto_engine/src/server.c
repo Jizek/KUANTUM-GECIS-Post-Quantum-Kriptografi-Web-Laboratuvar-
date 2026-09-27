@@ -270,6 +270,83 @@ static void handle_signature_keypair(int client_fd, const char *algorithm) {
     cJSON_Delete(resp);
 }
 
+static void handle_sign(int client_fd, cJSON *req, const char *algorithm) {
+    cJSON *message_item = cJSON_GetObjectItemCaseSensitive(req, "message_b64");
+    cJSON *secret_key_item = cJSON_GetObjectItemCaseSensitive(req, "secret_key");
+
+    if (message_item == NULL || !cJSON_IsString(message_item) ||
+        message_item->valuestring == NULL || secret_key_item == NULL ||
+        !cJSON_IsString(secret_key_item) || secret_key_item->valuestring == NULL) {
+        send_error_response(client_fd, "missing message_b64 or secret_key for signing");
+        return;
+    }
+
+    size_t message_len = 0;
+    size_t secret_key_len = 0;
+    uint8_t *message = base64_decode(message_item->valuestring, &message_len);
+    uint8_t *secret_key = base64_decode(secret_key_item->valuestring, &secret_key_len);
+
+    if (message == NULL || secret_key == NULL) {
+        free(message);
+        if (secret_key != NULL) {
+            OPENSSL_cleanse(secret_key, secret_key_len);
+            free(secret_key);
+        }
+        send_error_response(client_fd, "invalid base64 message or secret_key");
+        return;
+    }
+
+    if (message_len == 0 || message_len > SIGNATURE_MAX_MESSAGE_BYTES) {
+        free(message);
+        OPENSSL_cleanse(secret_key, secret_key_len);
+        free(secret_key);
+        send_error_response(client_fd, "message must be between 1 and 32768 bytes");
+        return;
+    }
+
+    uint8_t *signature = NULL;
+    size_t signature_len = 0;
+    uint64_t latency = 0;
+    int result = pqc_signature_sign(
+        algorithm,
+        message,
+        message_len,
+        secret_key,
+        secret_key_len,
+        &signature,
+        &signature_len,
+        &latency
+    );
+
+    free(message);
+    OPENSSL_cleanse(secret_key, secret_key_len);
+    free(secret_key);
+
+    if (result != 0) {
+        send_error_response(client_fd, "signature generation failed");
+        return;
+    }
+
+    char *signature_b64 = base64_encode(signature, signature_len);
+    free(signature);
+
+    if (signature_b64 == NULL) {
+        send_error_response(client_fd, "base64 encoding failed");
+        return;
+    }
+
+    cJSON *resp = cJSON_CreateObject();
+    cJSON_AddStringToObject(resp, "status", "ok");
+    cJSON_AddStringToObject(resp, "algorithm", algorithm);
+    cJSON_AddStringToObject(resp, "signature", signature_b64);
+    cJSON_AddNumberToObject(resp, "execution_time_us", (double)latency);
+
+    send_json_response(client_fd, resp);
+
+    free(signature_b64);
+    cJSON_Delete(resp);
+}
+
 static void process_request(int client_fd, const char *raw_json) {
     cJSON *req = cJSON_Parse(raw_json);
     if (!req) {
@@ -285,8 +362,9 @@ static void process_request(int client_fd, const char *raw_json) {
     }
 
     const char *op = op_item->valuestring;
-    int is_signature_keypair = strcmp(op, "signature_keypair") == 0;
-    const char *algorithm = is_signature_keypair
+    int is_signature_operation = strcmp(op, "signature_keypair") == 0 ||
+                                 strcmp(op, "sign") == 0;
+    const char *algorithm = is_signature_operation
         ? PQC_DEFAULT_SIGNATURE_ALGORITHM
         : PQC_DEFAULT_ALGORITHM;
 
@@ -296,7 +374,7 @@ static void process_request(int client_fd, const char *raw_json) {
         if (alg_item && cJSON_IsString(alg_item) && alg_item->valuestring) {
             algorithm = alg_item->valuestring;
         }
-        int is_supported = is_signature_keypair
+        int is_supported = is_signature_operation
             ? pqc_signature_is_supported_algorithm(algorithm)
             : pqc_is_supported_algorithm(algorithm);
         if (!is_supported) {
@@ -308,6 +386,8 @@ static void process_request(int client_fd, const char *raw_json) {
 
     if (strcmp(op, "signature_keypair") == 0) {
         handle_signature_keypair(client_fd, algorithm);
+    } else if (strcmp(op, "sign") == 0) {
+        handle_sign(client_fd, req, algorithm);
     } else if (strcmp(op, "keypair") == 0) {
         char *pk_b64 = NULL;
         char *sk_b64 = NULL;
