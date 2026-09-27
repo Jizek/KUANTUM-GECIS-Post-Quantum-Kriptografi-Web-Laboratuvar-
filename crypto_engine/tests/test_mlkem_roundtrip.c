@@ -73,7 +73,7 @@ cleanup:
 int main(void) {
     if (!pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_512) ||
         !pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_768) ||
-        pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_1024)) {
+        !pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_1024)) {
         fprintf(stderr, "ML-KEM algoritma allowlist kontrolu basarisiz\n");
         return EXIT_FAILURE;
     }
@@ -82,6 +82,9 @@ int main(void) {
         return EXIT_FAILURE;
     }
     if (test_algorithm(OQS_KEM_alg_ml_kem_768) != EXIT_SUCCESS) {
+        return EXIT_FAILURE;
+    }
+    if (test_algorithm(OQS_KEM_alg_ml_kem_1024) != EXIT_SUCCESS) {
         return EXIT_FAILURE;
     }
     return EXIT_SUCCESS;

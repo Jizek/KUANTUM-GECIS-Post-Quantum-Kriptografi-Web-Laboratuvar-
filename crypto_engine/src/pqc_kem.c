@@ -19,6 +19,9 @@ static const char *resolve_algorithm(const char *algorithm) {
     if (strcmp(algorithm, OQS_KEM_alg_ml_kem_768) == 0) {
         return OQS_KEM_alg_ml_kem_768;
     }
+    if (strcmp(algorithm, OQS_KEM_alg_ml_kem_1024) == 0) {
+        return OQS_KEM_alg_ml_kem_1024;
+    }
     return NULL;
 }
 
