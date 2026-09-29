@@ -128,3 +128,55 @@ class HybridDecryptResponse(BaseModel):
     status: str
     plaintext: str
     execution_time_us: float
+
+
+class DSAKeypairResponse(BaseModel):
+    algorithm: str
+    public_key_b64: Base64Str
+    secret_key_b64: Base64Str
+    execution_time_us: float
+
+    @field_validator("public_key_b64", "secret_key_b64")
+    @classmethod
+    def validate_base64_keys(cls, v: str) -> str:
+        return _validate_base64(v)
+
+
+class DSASignRequest(BaseModel):
+    algorithm: str
+    message_b64: Base64Str
+    secret_key_b64: Base64Str
+
+    @field_validator("message_b64", "secret_key_b64")
+    @classmethod
+    def validate_base64_fields(cls, v: str) -> str:
+        return _validate_base64(v)
+
+
+class DSASignResponse(BaseModel):
+    algorithm: str
+    signature_b64: Base64Str
+    execution_time_us: float
+
+    @field_validator("signature_b64")
+    @classmethod
+    def validate_base64_sig(cls, v: str) -> str:
+        return _validate_base64(v)
+
+
+class DSAVerifyRequest(BaseModel):
+    algorithm: str
+    message_b64: Base64Str
+    signature_b64: Base64Str
+    public_key_b64: Base64Str
+
+    @field_validator("message_b64", "signature_b64", "public_key_b64")
+    @classmethod
+    def validate_base64_fields(cls, v: str) -> str:
+        return _validate_base64(v)
+
+
+class DSAVerifyResponse(BaseModel):
+    algorithm: str
+    valid: bool
+    execution_time_us: float

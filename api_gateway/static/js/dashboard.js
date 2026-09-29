@@ -24,6 +24,17 @@ const API = {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data)
+    }).then(r => r.json()),
+    dsaKeypair: () => fetch("/api/v1/dsa/keypair", { method: "POST" }).then(r => r.json()),
+    dsaSign: (data) => fetch("/api/v1/dsa/sign", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+    }).then(r => r.json()),
+    dsaVerify: (data) => fetch("/api/v1/dsa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
     }).then(r => r.json())
 };
 
@@ -42,11 +53,18 @@ let state = {
         aesCiphertext: null,
         nonce: null,
         tag: null,
+    },
+    dsa: {
+        publicKey: null,
+        secretKey: null,
+        signature: null,
+        message: null,
     }
 };
 
 function setStatus(id, text, type) {
     const el = $(`#${id}`);
+    if (!el) return;
     el.className = `status-bar ${type}`;
     if (type === "loading") {
         el.innerHTML = `<span class="spinner"></span> ${text}`;
@@ -148,7 +166,6 @@ async function runBenchmark() {
         const data = await API.benchmark(iterations);
         if (data.detail) throw new Error(data.detail);
 
-        console.log(data);
         renderChart(data);
         renderStats(data);
         setStatus("bench-status", `Benchmark complete: ${data.iterations} iterations`, "success");
@@ -390,6 +407,143 @@ async function hybridDecrypt() {
     }
 }
 
+function btoa_utf8(str) {
+    return btoa(unescape(encodeURIComponent(str)));
+}
+
+async function dsaKeypair() {
+    const btn = $("#btn-dsa-keypair");
+    btn.disabled = true;
+    setStatus("dsa-status", "Generating ML-DSA-65 keypair…", "loading");
+
+    try {
+        const data = await API.dsaKeypair();
+        if (data.detail) throw new Error(data.detail);
+
+        state.dsa.publicKey = data.public_key_b64;
+        state.dsa.secretKey = data.secret_key_b64;
+
+        $("#dsa-pk").value = data.public_key_b64;
+        $("#dsa-sk").value = data.secret_key_b64;
+        $("#dsa-signature").value = "";
+        state.dsa.signature = null;
+
+        setStatus("dsa-status", `Keypair generated — ${data.execution_time_us} µs`, "success");
+    } catch (e) {
+        setStatus("dsa-status", `Error: ${e.message}`, "error");
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function dsaSign() {
+    const message = $("#dsa-sign-message").value.trim();
+    if (!message) {
+        setStatus("dsa-status", "Please enter a message to sign", "error");
+        return;
+    }
+    if (!state.dsa.secretKey) {
+        setStatus("dsa-status", "Generate a keypair first", "error");
+        return;
+    }
+
+    const btn = $("#btn-dsa-sign");
+    btn.disabled = true;
+    setStatus("dsa-status", "Signing message…", "loading");
+
+    try {
+        const message_b64 = btoa_utf8(message);
+        const data = await API.dsaSign({
+            algorithm: "ML-DSA-65",
+            message_b64: message_b64,
+            secret_key_b64: state.dsa.secretKey,
+        });
+        if (data.detail) throw new Error(data.detail);
+
+        state.dsa.signature = data.signature_b64;
+        state.dsa.message = message;
+        $("#dsa-signature").value = data.signature_b64;
+
+        $("#dsa-verify-message").value = message;
+        $("#dsa-verify-signature").value = data.signature_b64;
+        $("#dsa-verify-pk").value = state.dsa.publicKey || "";
+
+        setStatus("dsa-status", `Message signed — ${data.execution_time_us} µs`, "success");
+    } catch (e) {
+        setStatus("dsa-status", `Error: ${e.message}`, "error");
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+async function dsaVerify() {
+    const message = $("#dsa-verify-message").value.trim();
+    const signature = $("#dsa-verify-signature").value.trim();
+    const publicKey = $("#dsa-verify-pk").value.trim();
+    const resultEl = $("#dsa-verify-result");
+
+    if (!message || !signature || !publicKey) {
+        setStatus("dsa-status", "Please fill in all verification fields", "error");
+        return;
+    }
+
+    const btn = $("#btn-dsa-verify");
+    btn.disabled = true;
+    setStatus("dsa-status", "Verifying signature…", "loading");
+
+    try {
+        const message_b64 = btoa_utf8(message);
+        const data = await API.dsaVerify({
+            algorithm: "ML-DSA-65",
+            message_b64: message_b64,
+            signature_b64: signature,
+            public_key_b64: publicKey,
+        });
+        if (data.detail) throw new Error(data.detail);
+
+        if (data.valid) {
+            resultEl.className = "dsa-verify-result dsa-valid";
+            resultEl.innerHTML = '<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Signature Valid';
+        } else {
+            resultEl.className = "dsa-verify-result dsa-invalid";
+            resultEl.innerHTML = '<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Signature Invalid';
+        }
+
+        setStatus("dsa-status", `Verification completed — ${data.execution_time_us} µs — ${data.valid ? "VALID" : "INVALID"}`, "success");
+    } catch (e) {
+        resultEl.className = "dsa-verify-result dsa-invalid";
+        resultEl.innerHTML = `<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Error: ${e.message}`;
+        setStatus("dsa-status", `Error: ${e.message}`, "error");
+    } finally {
+        btn.disabled = false;
+    }
+}
+
+function initTabs() {
+    const tabBtns = $$(".tab-btn");
+    const tabPanes = $$(".tab-pane");
+
+    tabBtns.forEach(btn => {
+        btn.addEventListener("click", () => {
+            const targetId = btn.getAttribute("data-tab");
+            tabBtns.forEach(b => b.classList.remove("active"));
+            tabPanes.forEach(p => p.classList.remove("active"));
+
+            btn.classList.add("active");
+            const targetPane = $(`#${targetId}`);
+            if (targetPane) {
+                targetPane.classList.add("active");
+            }
+
+            if (targetId === "card-benchmark" && state.chart) {
+                setTimeout(() => {
+                    state.chart.resize();
+                }, 50);
+            }
+        });
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
     $("#btn-keypair").addEventListener("click", generateKeypair);
     $("#btn-encap").addEventListener("click", encapsulate);
@@ -397,6 +551,9 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#btn-bench").addEventListener("click", runBenchmark);
     $("#btn-hybrid-encrypt").addEventListener("click", hybridEncrypt);
     $("#btn-hybrid-decrypt").addEventListener("click", hybridDecrypt);
+    $("#btn-dsa-keypair").addEventListener("click", dsaKeypair);
+    $("#btn-dsa-sign").addEventListener("click", dsaSign);
+    $("#btn-dsa-verify").addEventListener("click", dsaVerify);
+    initTabs();
     initBenchmarkChart();
 });
-

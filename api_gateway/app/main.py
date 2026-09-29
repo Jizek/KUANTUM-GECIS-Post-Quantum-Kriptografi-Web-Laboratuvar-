@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.routers import benchmark, hybrid, kem
+from app.routers import benchmark, dsa, hybrid, kem
 from app.uds_client import UDSConnectionRefusedError, UDSError, UDSTimeoutError
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -17,10 +17,12 @@ app = FastAPI(
 app.mount("/static", StaticFiles(directory=str(BASE_DIR / "static")), name="static")
 
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
+templates.env.auto_reload = True
 
 app.include_router(kem.router)
 app.include_router(benchmark.router)
 app.include_router(hybrid.router)
+app.include_router(dsa.router)
 
 
 @app.exception_handler(UDSTimeoutError)

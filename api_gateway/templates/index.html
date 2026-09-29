@@ -8,21 +8,41 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css?v=2">
+    <link rel="stylesheet" href="/static/css/style.css?v=8">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div class="app-container">
         <header>
             <h1>PQC Benchmark Lab <span class="badge">ML-KEM-512 / 768 / 1024</span></h1>
-            <p>Post-Quantum Key Encapsulation (FIPS 203) — Interactive Testing &amp; Performance Analysis</p>
+            <p>Post-Quantum Key Encapsulation (FIPS 203) &amp; Digital Signature (FIPS 204) Lab</p>
         </header>
 
-        <div class="grid grid-2">
-            <div class="card" id="card-kem">
+        <nav class="tab-nav">
+            <button class="tab-btn active" data-tab="card-kem">
+                <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                <span>KEM &amp; Benchmark</span>
+            </button>
+            <button class="tab-btn" data-tab="card-hybrid">
+                <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                <span>Hibrit Şifreleme</span>
+            </button>
+            <button class="tab-btn" data-tab="card-dsa">
+                <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>
+                <span>ML-DSA-65 İmza</span>
+            </button>
+            <button class="tab-btn" data-tab="card-benchmark">
+                <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                <span>Karşılaştırma</span>
+            </button>
+        </nav>
+
+        <div class="tab-content-area">
+            <!-- 1. KEM Operations -->
+            <div class="card tab-pane active" id="card-kem">
                 <div class="card-title">
-                    <span class="icon">🔑</span>
-                    KEM Operations
+                    <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                    <span>KEM Operations (FIPS 203 - ML-KEM-768)</span>
                 </div>
 
                 <div class="btn-group">
@@ -31,41 +51,194 @@
                     <button class="btn btn-secondary" id="btn-decap">Decapsulate</button>
                 </div>
 
-                <div class="field-group">
-                    <label for="out-pk">Public Key (1184 B)</label>
-                    <textarea class="output-field" id="out-pk" readonly placeholder="Base64-encoded public key will appear here…"></textarea>
+                <div class="two-col-grid">
+                    <div class="field-group">
+                        <label for="out-pk">Public Key (1184 B)</label>
+                        <textarea class="output-field" id="out-pk" readonly placeholder="Base64-encoded public key will appear here…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="out-sk">Secret Key (2400 B)</label>
+                        <textarea class="output-field" id="out-sk" readonly placeholder="Base64-encoded secret key will appear here…"></textarea>
+                    </div>
                 </div>
 
-                <div class="field-group">
-                    <label for="out-sk">Secret Key (2400 B)</label>
-                    <textarea class="output-field" id="out-sk" readonly placeholder="Base64-encoded secret key will appear here…"></textarea>
-                </div>
-
-                <div class="field-group">
-                    <label for="out-ct">Ciphertext (1088 B)</label>
-                    <textarea class="output-field" id="out-ct" readonly placeholder="Base64-encoded ciphertext will appear here…"></textarea>
-                </div>
-
-                <div class="field-group">
-                    <label for="out-ss">Shared Secret (32 B)</label>
-                    <textarea class="output-field" id="out-ss" readonly placeholder="Base64-encoded shared secret will appear here…"></textarea>
+                <div class="two-col-grid">
+                    <div class="field-group">
+                        <label for="out-ct">Ciphertext (1088 B)</label>
+                        <textarea class="output-field" id="out-ct" readonly placeholder="Base64-encoded ciphertext will appear here…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="out-ss">Shared Secret (32 B)</label>
+                        <textarea class="output-field" id="out-ss" readonly placeholder="Base64-encoded shared secret will appear here…"></textarea>
+                    </div>
                 </div>
 
                 <div class="status-bar" id="kem-status">Ready</div>
             </div>
 
-            <div class="card" id="card-benchmark">
+            <!-- 2. Hybrid Encryption -->
+            <div class="card tab-pane" id="card-hybrid">
                 <div class="card-title">
-                    <span class="icon">📊</span>
-                    Performance Benchmark
+                    <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    <span>Hibrit Veri Şifreleme (ML-KEM-768 + AES-256-GCM)</span>
+                </div>
+
+                <div class="hybrid-flow-indicator">
+                    <span class="flow-step">ML-KEM-768 Keypair</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step">Encapsulate</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step">Shared Secret = AES Key</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step">AES-256-GCM Encrypt</span>
+                </div>
+
+                <div class="field-group">
+                    <label for="hybrid-plaintext">Düz Metin (Plaintext)</label>
+                    <textarea class="input-field" id="hybrid-plaintext" placeholder="Şifrelemek istediğiniz metni buraya yazın…"></textarea>
                 </div>
 
                 <div class="btn-group">
+                    <button class="btn btn-primary" id="btn-hybrid-encrypt">
+                        <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                        <span>Şifrele</span>
+                    </button>
+                    <button class="btn btn-secondary" id="btn-hybrid-decrypt">
+                        <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
+                        <span>Çöz</span>
+                    </button>
+                </div>
+
+                <div class="hybrid-grid">
+                    <div class="field-group">
+                        <label for="hybrid-kem-ct">KEM Ciphertext (1088 B)</label>
+                        <textarea class="output-field" id="hybrid-kem-ct" readonly placeholder="ML-KEM ciphertext…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="hybrid-aes-ct">AES Ciphertext</label>
+                        <textarea class="output-field" id="hybrid-aes-ct" readonly placeholder="AES-256-GCM ciphertext…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="hybrid-nonce">Nonce (12 B)</label>
+                        <textarea class="output-field" id="hybrid-nonce" readonly placeholder="GCM nonce…"></textarea>
+                    </div>
+                    <div class="field-group">
+                        <label for="hybrid-tag">Tag (16 B)</label>
+                        <textarea class="output-field" id="hybrid-tag" readonly placeholder="Authentication tag…"></textarea>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label for="hybrid-decrypted">Çözülmüş Metin (Decrypted)</label>
+                    <textarea class="output-field decrypted-highlight" id="hybrid-decrypted" readonly placeholder="Çözülmüş metin burada görünecek…"></textarea>
+                </div>
+
+                <div class="status-bar" id="hybrid-status">Ready</div>
+            </div>
+
+            <!-- 3. ML-DSA-65 Digital Signature -->
+            <div class="card tab-pane" id="card-dsa">
+                <div class="card-title">
+                    <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>
+                    <span>ML-DSA-65 Digital Signature (FIPS 204)</span>
+                </div>
+
+                <div class="dsa-flow-indicator">
+                    <span class="flow-step dsa-step">Generate Keypair</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step dsa-step">Sign Message</span>
+                    <span class="flow-arrow">→</span>
+                    <span class="flow-step dsa-step">Verify Signature</span>
+                </div>
+
+                <div class="dsa-section">
+                    <div class="dsa-section-title">
+                        <svg class="section-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
+                        <span>Keypair Generation</span>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btn-dsa-keypair">Generate Keypair</button>
+                    </div>
+                    <div class="dsa-grid">
+                        <div class="field-group">
+                            <label for="dsa-pk">Public Key (1952 B)</label>
+                            <textarea class="output-field" id="dsa-pk" readonly placeholder="Base64 public key…"></textarea>
+                        </div>
+                        <div class="field-group">
+                            <label for="dsa-sk">Secret Key (4032 B)</label>
+                            <textarea class="output-field" id="dsa-sk" readonly placeholder="Base64 secret key…"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="dsa-divider"></div>
+
+                <div class="dsa-section">
+                    <div class="dsa-section-title">
+                        <svg class="section-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                        <span>Message Signing</span>
+                    </div>
+                    <div class="two-col-grid">
+                        <div class="field-group">
+                            <label for="dsa-sign-message">Message to sign</label>
+                            <textarea class="input-field" id="dsa-sign-message" placeholder="Enter message to sign…"></textarea>
+                        </div>
+                        <div class="field-group">
+                            <label for="dsa-signature">Signature (3309 B)</label>
+                            <textarea class="output-field" id="dsa-signature" readonly placeholder="Base64 signature…"></textarea>
+                        </div>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btn-dsa-sign">Sign</button>
+                    </div>
+                </div>
+
+                <div class="dsa-divider"></div>
+
+                <div class="dsa-section">
+                    <div class="dsa-section-title">
+                        <svg class="section-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+                        <span>Signature Verification</span>
+                    </div>
+                    <div class="dsa-grid">
+                        <div class="field-group">
+                            <label for="dsa-verify-message">Message to verify</label>
+                            <textarea class="input-field" id="dsa-verify-message" placeholder="Enter message to verify…"></textarea>
+                        </div>
+                        <div class="field-group">
+                            <label for="dsa-verify-signature">Signature (Base64)</label>
+                            <textarea class="input-field" id="dsa-verify-signature" placeholder="Paste Base64 signature…"></textarea>
+                        </div>
+                    </div>
+                    <div class="field-group">
+                        <label for="dsa-verify-pk">Public Key (Base64)</label>
+                        <textarea class="input-field" id="dsa-verify-pk" placeholder="Paste Base64 public key…"></textarea>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btn-dsa-verify">Verify</button>
+                    </div>
+                    <div class="field-group">
+                        <label>Verification Status</label>
+                        <div class="dsa-verify-result" id="dsa-verify-result"></div>
+                    </div>
+                </div>
+
+                <div class="status-bar" id="dsa-status">Ready</div>
+            </div>
+
+            <!-- 4. Performance Benchmark & Comparison -->
+            <div class="card tab-pane" id="card-benchmark">
+                <div class="card-title">
+                    <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    <span>Performance Benchmark &amp; Karşılaştırma</span>
+                </div>
+
+                <div class="btn-group" style="align-items: flex-end;">
                     <div class="field-group" style="margin-bottom: 0;">
                         <label for="bench-iterations">Iterations</label>
                         <input type="number" id="bench-iterations" value="100" min="1" max="10000">
                     </div>
-                    <button class="btn btn-primary" id="btn-bench" style="align-self: flex-end;">Run Benchmark</button>
+                    <button class="btn btn-primary" id="btn-bench">Run Benchmark</button>
                 </div>
 
                 <div class="chart-container">
@@ -168,63 +341,9 @@
 
                 <div class="status-bar" id="bench-status">Ready</div>
             </div>
-
-            <div class="card card-full" id="card-hybrid">
-                <div class="card-title">
-                    <span class="icon">🔒</span>
-                    Hibrit Veri Şifreleme (AES-256-GCM)
-                </div>
-
-                <div class="hybrid-flow-indicator">
-                    <span class="flow-step">ML-KEM-768 Keypair</span>
-                    <span class="flow-arrow">→</span>
-                    <span class="flow-step">Encapsulate</span>
-                    <span class="flow-arrow">→</span>
-                    <span class="flow-step">Shared Secret = AES Key</span>
-                    <span class="flow-arrow">→</span>
-                    <span class="flow-step">AES-256-GCM Encrypt</span>
-                </div>
-
-                <div class="field-group">
-                    <label for="hybrid-plaintext">Düz Metin (Plaintext)</label>
-                    <textarea class="input-field" id="hybrid-plaintext" placeholder="Şifrelemek istediğiniz metni buraya yazın…"></textarea>
-                </div>
-
-                <div class="btn-group">
-                    <button class="btn btn-primary" id="btn-hybrid-encrypt">🔐 Şifrele</button>
-                    <button class="btn btn-secondary" id="btn-hybrid-decrypt">🔓 Çöz</button>
-                </div>
-
-                <div class="hybrid-grid">
-                    <div class="field-group">
-                        <label for="hybrid-kem-ct">KEM Ciphertext (1088 B)</label>
-                        <textarea class="output-field" id="hybrid-kem-ct" readonly placeholder="ML-KEM ciphertext…"></textarea>
-                    </div>
-                    <div class="field-group">
-                        <label for="hybrid-aes-ct">AES Ciphertext</label>
-                        <textarea class="output-field" id="hybrid-aes-ct" readonly placeholder="AES-256-GCM ciphertext…"></textarea>
-                    </div>
-                    <div class="field-group">
-                        <label for="hybrid-nonce">Nonce (12 B)</label>
-                        <textarea class="output-field" id="hybrid-nonce" readonly placeholder="GCM nonce…"></textarea>
-                    </div>
-                    <div class="field-group">
-                        <label for="hybrid-tag">Tag (16 B)</label>
-                        <textarea class="output-field" id="hybrid-tag" readonly placeholder="Authentication tag…"></textarea>
-                    </div>
-                </div>
-
-                <div class="field-group">
-                    <label for="hybrid-decrypted">Çözülmüş Metin (Decrypted)</label>
-                    <textarea class="output-field decrypted-highlight" id="hybrid-decrypted" readonly placeholder="Çözülmüş metin burada görünecek…"></textarea>
-                </div>
-
-                <div class="status-bar" id="hybrid-status">Ready</div>
-            </div>
         </div>
     </div>
 
-    <script src="/static/js/dashboard.js?v=2"></script>
+    <script src="/static/js/dashboard.js?v=8"></script>
 </body>
 </html>
-

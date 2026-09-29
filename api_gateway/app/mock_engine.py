@@ -1,4 +1,6 @@
 import base64
+import hashlib
+import hmac
 import os
 import time
 from dataclasses import dataclass
@@ -15,10 +17,21 @@ class MLKEMParams:
     ss_bytes: int
 
 
+@dataclass(frozen=True, slots=True)
+class MLDSAParams:
+    pk_bytes: int
+    sk_bytes: int
+    sig_bytes: int
+
+
 MLKEM_PARAMS: dict[str, MLKEMParams] = {
     "ML-KEM-512": MLKEMParams(pk_bytes=800, sk_bytes=1632, ct_bytes=768, ss_bytes=32),
     "ML-KEM-768": MLKEMParams(pk_bytes=1184, sk_bytes=2400, ct_bytes=1088, ss_bytes=32),
     "ML-KEM-1024": MLKEMParams(pk_bytes=1568, sk_bytes=3168, ct_bytes=1568, ss_bytes=32),
+}
+
+MLDSA_PARAMS: dict[str, MLDSAParams] = {
+    "ML-DSA-65": MLDSAParams(pk_bytes=1952, sk_bytes=4032, sig_bytes=3309),
 }
 
 MLKEM768_PK_BYTES = MLKEM_PARAMS["ML-KEM-768"].pk_bytes
@@ -31,20 +44,44 @@ AES_GCM_NONCE_BYTES = 12
 AES_GCM_TAG_BYTES = 16
 
 _shared_secrets: dict[str, str] = {}
+_dsa_signatures: dict[str, bytes] = {}
 
 
 def _b64(size: int) -> str:
     return base64.b64encode(os.urandom(size)).decode()
 
 
+def _deterministic_signature(sk_b64: str, message_b64: str, sig_bytes: int) -> bytes:
+    sk_raw = base64.b64decode(sk_b64)
+    msg_raw = base64.b64decode(message_b64)
+    seed = hmac.new(sk_raw, msg_raw, hashlib.sha512).digest()
+    rng = hashlib.sha512(seed).digest()
+    sig = bytearray()
+    idx = 0
+    while len(sig) < sig_bytes:
+        sig.extend(rng)
+        idx += 1
+        rng = hashlib.sha512(rng + idx.to_bytes(4, "big")).digest()
+    return bytes(sig[:sig_bytes])
+
+
+KEM_OPS = frozenset({"keypair", "encapsulate", "decapsulate"})
+DSA_OPS = frozenset({"signature_keypair", "sign", "verify"})
+AES_OPS = frozenset({"encrypt", "decrypt"})
+
+
 def handle_request(data: dict[str, Any]) -> dict[str, Any]:
     op = data.get("op")
     algorithm = data.get("algorithm", "ML-KEM-768")
 
-    if op not in ("encrypt", "decrypt") and algorithm not in MLKEM_PARAMS:
+    if op in KEM_OPS and algorithm not in MLKEM_PARAMS:
         return {"status": "error", "error_message": f"unsupported algorithm: {algorithm}"}
 
+    if op in DSA_OPS and algorithm not in MLDSA_PARAMS:
+        return {"status": "error", "error_message": f"unsupported DSA algorithm: {algorithm}"}
+
     params = MLKEM_PARAMS.get(algorithm)
+    dsa_params = MLDSA_PARAMS.get(algorithm)
 
     if op == "keypair":
         assert params is not None
@@ -117,6 +154,79 @@ def handle_request(data: dict[str, Any]) -> dict[str, Any]:
             "status": "ok",
             "algorithm": algorithm,
             "shared_secret": ss,
+            "execution_time_us": round(elapsed, 2),
+        }
+
+    if op == "signature_keypair":
+        assert dsa_params is not None
+        start = time.perf_counter_ns()
+        pk = _b64(dsa_params.pk_bytes)
+        sk = _b64(dsa_params.sk_bytes)
+        elapsed = (time.perf_counter_ns() - start) / 1000.0
+        return {
+            "status": "ok",
+            "algorithm": algorithm,
+            "public_key": pk,
+            "secret_key": sk,
+            "execution_time_us": round(elapsed, 2),
+        }
+
+    if op == "sign":
+        assert dsa_params is not None
+        message_b64 = data.get("message_b64")
+        secret_key = data.get("secret_key")
+        if not message_b64 or not secret_key:
+            return {"status": "error", "error_message": "missing message_b64 or secret_key"}
+        try:
+            base64.b64decode(message_b64, validate=True)
+            sk_bytes = base64.b64decode(secret_key, validate=True)
+        except Exception:
+            return {"status": "error", "error_message": "invalid base64 input"}
+        if len(sk_bytes) != dsa_params.sk_bytes:
+            return {
+                "status": "error",
+                "error_message": f"secret_key must be {dsa_params.sk_bytes} bytes, got {len(sk_bytes)}",
+            }
+        start = time.perf_counter_ns()
+        sig_raw = _deterministic_signature(secret_key, message_b64, dsa_params.sig_bytes)
+        sig_b64 = base64.b64encode(sig_raw).decode()
+        elapsed = (time.perf_counter_ns() - start) / 1000.0
+        cache_key = f"{secret_key}:{message_b64}"
+        _dsa_signatures[cache_key] = sig_raw
+        return {
+            "status": "ok",
+            "algorithm": algorithm,
+            "signature": sig_b64,
+            "execution_time_us": round(elapsed, 2),
+        }
+
+    if op == "verify":
+        assert dsa_params is not None
+        message_b64 = data.get("message_b64")
+        signature = data.get("signature")
+        public_key = data.get("public_key")
+        if not message_b64 or not signature or not public_key:
+            return {"status": "error", "error_message": "missing message_b64, signature, or public_key"}
+        try:
+            base64.b64decode(message_b64, validate=True)
+            sig_bytes = base64.b64decode(signature, validate=True)
+            pk_bytes = base64.b64decode(public_key, validate=True)
+        except Exception:
+            return {"status": "error", "error_message": "invalid base64 input"}
+        if len(pk_bytes) != dsa_params.pk_bytes:
+            return {
+                "status": "error",
+                "error_message": f"public_key must be {dsa_params.pk_bytes} bytes, got {len(pk_bytes)}",
+            }
+        start = time.perf_counter_ns()
+        valid = len(sig_bytes) == dsa_params.sig_bytes and any(
+            stored_sig == sig_bytes for stored_sig in _dsa_signatures.values()
+        )
+        elapsed = (time.perf_counter_ns() - start) / 1000.0
+        return {
+            "status": "ok",
+            "algorithm": algorithm,
+            "valid": valid,
             "execution_time_us": round(elapsed, 2),
         }
 
