@@ -143,7 +143,7 @@ class DSAKeypairResponse(BaseModel):
 
 
 class DSASignRequest(BaseModel):
-    algorithm: str
+    algorithm: str = "ML-DSA-65"
     message_b64: Base64Str
     secret_key_b64: Base64Str
 
@@ -165,7 +165,7 @@ class DSASignResponse(BaseModel):
 
 
 class DSAVerifyRequest(BaseModel):
-    algorithm: str
+    algorithm: str = "ML-DSA-65"
     message_b64: Base64Str
     signature_b64: Base64Str
     public_key_b64: Base64Str

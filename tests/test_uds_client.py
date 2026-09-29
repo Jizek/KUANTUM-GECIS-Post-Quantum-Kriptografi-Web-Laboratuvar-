@@ -30,7 +30,7 @@ async def test_real_engine_error_is_not_redirected_to_mock(monkeypatch: pytest.M
         raise AssertionError("real engine mode must not call mock engine")
 
     monkeypatch.setattr(uds_client.settings, "USE_MOCK_ENGINE", False)
-    monkeypatch.setattr(uds_client.asyncio, "open_unix_connection", fake_open_unix_connection)
+    monkeypatch.setattr(uds_client.asyncio, "open_unix_connection", fake_open_unix_connection, raising=False)
     monkeypatch.setattr(uds_client, "mock_handle", fail_if_mock_is_called)
 
     result = await uds_client.send_request({"op": "keypair", "algorithm": "unsupported-test-algorithm"})

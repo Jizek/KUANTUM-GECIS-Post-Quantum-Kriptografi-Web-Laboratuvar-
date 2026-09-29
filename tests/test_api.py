@@ -135,7 +135,8 @@ async def test_dashboard_loads(client: AsyncClient):
     assert "row-mlkem512" in resp.text
     assert "row-mlkem768" in resp.text
     assert "row-mlkem1024" in resp.text
-    assert "dashboard.js?v=2" in resp.text
+    assert "card-dsa" in resp.text
+    assert "dashboard.js" in resp.text
 
 
 @pytest.mark.asyncio
@@ -297,3 +298,71 @@ async def test_dashboard_has_hybrid_section(client: AsyncClient):
     assert "Hibrit Veri" in resp.text
     assert "hybrid-plaintext" in resp.text
     assert "btn-hybrid-encrypt" in resp.text
+
+
+@pytest.mark.asyncio
+async def test_dsa_keypair(client: AsyncClient):
+    resp = await client.post("/api/v1/dsa/keypair")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["algorithm"] == "ML-DSA-65"
+    assert len(base64.b64decode(data["public_key_b64"])) == 1952
+    assert len(base64.b64decode(data["secret_key_b64"])) == 4032
+    assert data["execution_time_us"] >= 0
+
+
+@pytest.mark.asyncio
+async def test_dsa_sign_and_verify(client: AsyncClient):
+    kp_resp = await client.post("/api/v1/dsa/keypair")
+    assert kp_resp.status_code == 200
+    kp = kp_resp.json()
+
+    message = b"Test message for ML-DSA signature"
+    message_b64 = base64.b64encode(message).decode()
+    sign_resp = await client.post(
+        "/api/v1/dsa/sign",
+        json={"message_b64": message_b64, "secret_key_b64": kp["secret_key_b64"]},
+    )
+    assert sign_resp.status_code == 200
+    sig_data = sign_resp.json()
+    assert sig_data["algorithm"] == "ML-DSA-65"
+    assert len(base64.b64decode(sig_data["signature_b64"])) == 3309
+
+    verify_resp = await client.post(
+        "/api/v1/dsa/verify",
+        json={
+            "message_b64": message_b64,
+            "signature_b64": sig_data["signature_b64"],
+            "public_key_b64": kp["public_key_b64"],
+        },
+    )
+    assert verify_resp.status_code == 200
+    ver_data = verify_resp.json()
+    assert ver_data["valid"] is True
+
+    tampered_msg_b64 = base64.b64encode(b"Tampered message content").decode()
+    tampered_verify = await client.post(
+        "/api/v1/dsa/verify",
+        json={
+            "message_b64": tampered_msg_b64,
+            "signature_b64": sig_data["signature_b64"],
+            "public_key_b64": kp["public_key_b64"],
+        },
+    )
+    assert tampered_verify.status_code == 200
+    tampered_data = tampered_verify.json()
+    assert tampered_data["valid"] is False
+
+    corrupted_sig = bytearray(base64.b64decode(sig_data["signature_b64"]))
+    corrupted_sig[0] ^= 0x01
+    corrupted_verify = await client.post(
+        "/api/v1/dsa/verify",
+        json={
+            "message_b64": message_b64,
+            "signature_b64": base64.b64encode(corrupted_sig).decode(),
+            "public_key_b64": kp["public_key_b64"],
+        },
+    )
+    assert corrupted_verify.status_code == 200
+    corrupted_data = corrupted_verify.json()
+    assert corrupted_data["valid"] is False

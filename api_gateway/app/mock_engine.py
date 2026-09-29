@@ -45,6 +45,7 @@ AES_GCM_TAG_BYTES = 16
 
 _shared_secrets: dict[str, str] = {}
 _dsa_signatures: dict[str, bytes] = {}
+_dsa_keypairs: dict[str, str] = {}
 
 
 def _b64(size: int) -> str:
@@ -162,6 +163,8 @@ def handle_request(data: dict[str, Any]) -> dict[str, Any]:
         start = time.perf_counter_ns()
         pk = _b64(dsa_params.pk_bytes)
         sk = _b64(dsa_params.sk_bytes)
+        _dsa_keypairs[pk] = sk
+        _dsa_keypairs[sk] = pk
         elapsed = (time.perf_counter_ns() - start) / 1000.0
         return {
             "status": "ok",
@@ -193,6 +196,9 @@ def handle_request(data: dict[str, Any]) -> dict[str, Any]:
         elapsed = (time.perf_counter_ns() - start) / 1000.0
         cache_key = f"{secret_key}:{message_b64}"
         _dsa_signatures[cache_key] = sig_raw
+        pk = _dsa_keypairs.get(secret_key)
+        if pk:
+            _dsa_signatures[f"{pk}:{message_b64}"] = sig_raw
         return {
             "status": "ok",
             "algorithm": algorithm,
@@ -219,9 +225,13 @@ def handle_request(data: dict[str, Any]) -> dict[str, Any]:
                 "error_message": f"public_key must be {dsa_params.pk_bytes} bytes, got {len(pk_bytes)}",
             }
         start = time.perf_counter_ns()
-        valid = len(sig_bytes) == dsa_params.sig_bytes and any(
-            stored_sig == sig_bytes for stored_sig in _dsa_signatures.values()
-        )
+        sk = _dsa_keypairs.get(public_key)
+        if sk:
+            expected_sig = _deterministic_signature(sk, message_b64, dsa_params.sig_bytes)
+            valid = len(sig_bytes) == dsa_params.sig_bytes and sig_bytes == expected_sig
+        else:
+            expected_sig = _dsa_signatures.get(f"{public_key}:{message_b64}")
+            valid = expected_sig is not None and len(sig_bytes) == dsa_params.sig_bytes and sig_bytes == expected_sig
         elapsed = (time.perf_counter_ns() - start) / 1000.0
         return {
             "status": "ok",
