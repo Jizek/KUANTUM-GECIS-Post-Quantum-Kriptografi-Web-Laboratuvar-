@@ -76,3 +76,24 @@ async def test_real_engine_rejects_wrong_public_key_size():
     assert invalid_response.status_code == 400
     assert invalid_response.json()["detail"] == "encapsulation failed"
     assert health_response.status_code == 200
+
+
+@pytest.mark.skipif(not RUN_REAL_ENGINE_TESTS, reason="real engine integration test is disabled")
+@pytest.mark.asyncio
+async def test_real_mlkem_variants_benchmark():
+    expected_sizes = {
+        "ML-KEM-512": (800, 768, 32),
+        "ML-KEM-768": (1184, 1088, 32),
+        "ML-KEM-1024": (1568, 1568, 32),
+    }
+
+    async with AsyncClient(base_url=PQC_API_URL, timeout=30.0) as client:
+        response = await client.post("/api/v1/benchmark/run", json={"iterations": 1})
+
+    assert response.status_code == 200
+    results = {item["algorithm"]: item for item in response.json()["results"]}
+
+    for algorithm, (public_key_bytes, ciphertext_bytes, shared_secret_bytes) in expected_sizes.items():
+        assert results[algorithm]["public_key_bytes"] == public_key_bytes
+        assert results[algorithm]["ciphertext_bytes"] == ciphertext_bytes
+        assert results[algorithm]["secret_or_shared_bytes"] == shared_secret_bytes

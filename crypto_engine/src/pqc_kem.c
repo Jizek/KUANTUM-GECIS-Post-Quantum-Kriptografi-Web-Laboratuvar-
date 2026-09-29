@@ -9,6 +9,26 @@
 
 static const char B64_TABLE[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 
+static const char *resolve_algorithm(const char *algorithm) {
+    if (algorithm == NULL) {
+        return NULL;
+    }
+    if (strcmp(algorithm, OQS_KEM_alg_ml_kem_512) == 0) {
+        return OQS_KEM_alg_ml_kem_512;
+    }
+    if (strcmp(algorithm, OQS_KEM_alg_ml_kem_768) == 0) {
+        return OQS_KEM_alg_ml_kem_768;
+    }
+    if (strcmp(algorithm, OQS_KEM_alg_ml_kem_1024) == 0) {
+        return OQS_KEM_alg_ml_kem_1024;
+    }
+    return NULL;
+}
+
+int pqc_is_supported_algorithm(const char *algorithm) {
+    return resolve_algorithm(algorithm) != NULL;
+}
+
 char *base64_encode(const uint8_t *data, size_t input_length) {
     size_t output_length = 4 * ((input_length + 2) / 3);
     char *encoded = malloc(output_length + 1);
@@ -100,12 +120,13 @@ uint8_t *base64_decode(const char *data, size_t *output_length) {
     return decoded;
 }
 
-int pqc_generate_keypair(char **pk_b64, char **sk_b64, uint64_t *latency_us) {
-    if (!pk_b64 || !sk_b64 || !latency_us) {
+int pqc_generate_keypair(const char *algorithm, char **pk_b64, char **sk_b64, uint64_t *latency_us) {
+    const char *oqs_algorithm = resolve_algorithm(algorithm);
+    if (!oqs_algorithm || !pk_b64 || !sk_b64 || !latency_us) {
         return -1;
     }
 
-    OQS_KEM *kem = OQS_KEM_new(OQS_KEM_alg_ml_kem_768);
+    OQS_KEM *kem = OQS_KEM_new(oqs_algorithm);
     if (!kem) {
         return -1;
     }
@@ -153,8 +174,15 @@ int pqc_generate_keypair(char **pk_b64, char **sk_b64, uint64_t *latency_us) {
     return 0;
 }
 
-int pqc_encapsulate(const char *pk_b64, char **ct_b64, char **ss_b64, uint64_t *latency_us) {
-    if (!pk_b64 || !ct_b64 || !ss_b64 || !latency_us) {
+int pqc_encapsulate(
+    const char *algorithm,
+    const char *pk_b64,
+    char **ct_b64,
+    char **ss_b64,
+    uint64_t *latency_us
+) {
+    const char *oqs_algorithm = resolve_algorithm(algorithm);
+    if (!oqs_algorithm || !pk_b64 || !ct_b64 || !ss_b64 || !latency_us) {
         return -1;
     }
 
@@ -164,7 +192,7 @@ int pqc_encapsulate(const char *pk_b64, char **ct_b64, char **ss_b64, uint64_t *
         return -1;
     }
 
-    OQS_KEM *kem = OQS_KEM_new(OQS_KEM_alg_ml_kem_768);
+    OQS_KEM *kem = OQS_KEM_new(oqs_algorithm);
     if (!kem) {
         free(public_key);
         return -1;
@@ -222,8 +250,15 @@ int pqc_encapsulate(const char *pk_b64, char **ct_b64, char **ss_b64, uint64_t *
     return 0;
 }
 
-int pqc_decapsulate(const char *ct_b64, const char *sk_b64, char **ss_b64, uint64_t *latency_us) {
-    if (!ct_b64 || !sk_b64 || !ss_b64 || !latency_us) {
+int pqc_decapsulate(
+    const char *algorithm,
+    const char *ct_b64,
+    const char *sk_b64,
+    char **ss_b64,
+    uint64_t *latency_us
+) {
+    const char *oqs_algorithm = resolve_algorithm(algorithm);
+    if (!oqs_algorithm || !ct_b64 || !sk_b64 || !ss_b64 || !latency_us) {
         return -1;
     }
 
@@ -240,7 +275,7 @@ int pqc_decapsulate(const char *ct_b64, const char *sk_b64, char **ss_b64, uint6
         return -1;
     }
 
-    OQS_KEM *kem = OQS_KEM_new(OQS_KEM_alg_ml_kem_768);
+    OQS_KEM *kem = OQS_KEM_new(oqs_algorithm);
     if (!kem) {
         free(ciphertext);
         OQS_MEM_cleanse(secret_key, sk_len);

@@ -1,14 +1,16 @@
+#include "pqc_kem.h"
+
 #include <oqs/oqs.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-int main(void) {
+static int test_algorithm(const char *algorithm) {
     int result = EXIT_FAILURE;
-    OQS_KEM *kem = OQS_KEM_new(OQS_KEM_alg_ml_kem_768);
+    OQS_KEM *kem = OQS_KEM_new(algorithm);
     if (kem == NULL) {
-        fprintf(stderr, "ML-KEM-768 baslatilamadi\n");
+        fprintf(stderr, "%s baslatilamadi\n", algorithm);
         return result;
     }
 
@@ -44,7 +46,7 @@ int main(void) {
         goto cleanup;
     }
 
-    printf("ML-KEM-768 round-trip: BASARILI\n");
+    printf("%s round-trip: BASARILI\n", algorithm);
     result = EXIT_SUCCESS;
 
 cleanup:
@@ -66,4 +68,24 @@ cleanup:
     OQS_KEM_free(kem);
 
     return result;
+}
+
+int main(void) {
+    if (!pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_512) ||
+        !pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_768) ||
+        !pqc_is_supported_algorithm(OQS_KEM_alg_ml_kem_1024)) {
+        fprintf(stderr, "ML-KEM algoritma allowlist kontrolu basarisiz\n");
+        return EXIT_FAILURE;
+    }
+
+    if (test_algorithm(OQS_KEM_alg_ml_kem_512) != EXIT_SUCCESS) {
+        return EXIT_FAILURE;
+    }
+    if (test_algorithm(OQS_KEM_alg_ml_kem_768) != EXIT_SUCCESS) {
+        return EXIT_FAILURE;
+    }
+    if (test_algorithm(OQS_KEM_alg_ml_kem_1024) != EXIT_SUCCESS) {
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
 }

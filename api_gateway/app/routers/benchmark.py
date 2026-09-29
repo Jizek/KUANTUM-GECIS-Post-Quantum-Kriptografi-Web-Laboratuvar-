@@ -9,7 +9,7 @@ from app.schemas import (
 from app.uds_client import send_request
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
 
 router = APIRouter(prefix="/api/v1/benchmark", tags=["benchmark"])
 
@@ -71,6 +71,8 @@ async def run_benchmark(req: BenchmarkRunRequest) -> BenchmarkResponse:
             t0 = time.perf_counter_ns()
             kp = await send_request({"op": "keypair", "algorithm": alg})
             mlkem_data[alg]["keygen_ns"] += time.perf_counter_ns() - t0
+            if kp.get("status") != "ok":
+                raise HTTPException(status_code=502, detail=f"{alg} keypair failed")
 
             t0 = time.perf_counter_ns()
             enc = await send_request(
@@ -81,6 +83,8 @@ async def run_benchmark(req: BenchmarkRunRequest) -> BenchmarkResponse:
                 }
             )
             mlkem_data[alg]["encap_ns"] += time.perf_counter_ns() - t0
+            if enc.get("status") != "ok":
+                raise HTTPException(status_code=502, detail=f"{alg} encapsulation failed")
 
             t0 = time.perf_counter_ns()
             dec = await send_request(
@@ -92,6 +96,10 @@ async def run_benchmark(req: BenchmarkRunRequest) -> BenchmarkResponse:
                 }
             )
             mlkem_data[alg]["decap_ns"] += time.perf_counter_ns() - t0
+            if dec.get("status") != "ok":
+                raise HTTPException(status_code=502, detail=f"{alg} decapsulation failed")
+            if enc["shared_secret"] != dec["shared_secret"]:
+                raise HTTPException(status_code=500, detail=f"{alg} shared secrets do not match")
 
             mlkem_data[alg]["pk_bytes"] = len(base64.b64decode(kp["public_key"]))
             mlkem_data[alg]["ct_bytes"] = len(base64.b64decode(enc["ciphertext"]))

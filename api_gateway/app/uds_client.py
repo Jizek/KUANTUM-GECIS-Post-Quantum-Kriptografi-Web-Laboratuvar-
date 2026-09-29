@@ -49,10 +49,7 @@ async def send_request(data: dict) -> dict:
         if not raw:
             raise UDSError("empty response from engine")
 
-        res = json.loads(raw.decode())
-        if res.get("status") == "error" and res.get("error_message") == "unsupported algorithm":
-            return mock_handle(data)
-        return res
+        return json.loads(raw.decode())
     except TimeoutError as exc:
         raise UDSTimeoutError("read timed out") from exc
     except json.JSONDecodeError as exc:
