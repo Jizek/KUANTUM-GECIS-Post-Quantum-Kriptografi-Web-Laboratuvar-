@@ -9,20 +9,27 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css?v=8">
-    <link rel="stylesheet" href="/static/css/theme.css?v=1">
+    <link rel="stylesheet" href="/static/css/theme.css?v=2">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div class="app-container">
         <header>
             <p class="page-eyebrow">KUANTUM GEÇİŞ / PQC WEB LABORATUVARI</p>
-            <h1>Algoritma Laboratuvarı</h1>
-            <p>Anahtar kapsülleme, dijital imza ve hibrit şifreleme deneyleri</p>
+            <h1 id="page-title">Algoritma Karşılaştırması</h1>
+            <p id="page-subtitle">Genel bakış / Gerçek deney sonuçları</p>
         </header>
 
         <nav class="tab-nav" aria-label="Laboratuvar ekranları">
             <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">Q</span><div><strong>KUANTUM GEÇİŞ</strong><small>PQC Web Laboratuvarı</small></div></div>
-            <button class="tab-btn active" data-tab="card-kem">
+            <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-label="Gezinme menüsünü aç veya kapat">Menü</button>
+            <button class="tab-btn active" data-tab="page-overview">Genel Bakış</button>
+            <button class="tab-btn" data-tab="page-experiment">Yeni Deney</button>
+            <button class="tab-btn" data-tab="page-comparison">Karşılaştırmalar</button>
+            <button class="tab-btn" data-tab="page-history">Deney Geçmişi</button>
+            <button class="tab-btn" data-tab="page-reports">Raporlar</button>
+            <span class="nav-section-label">İNTERAKTİF LABORATUVAR</span>
+            <button class="tab-btn" data-tab="card-kem">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
                 <span>Anahtar Kapsülleme</span>
             </button>
@@ -42,8 +49,60 @@
         </nav>
 
         <div class="tab-content-area">
+            <section class="tab-pane active" id="page-overview">
+                <div class="overview-stats">
+                    <article class="card summary-card"><span>Toplam deney</span><strong id="overview-count">0</strong><small>Bu tarayıcıdaki kayıtlar</small></article>
+                    <article class="card summary-card"><span>Test edilen algoritma</span><strong id="overview-algorithms">0</strong><small id="overview-families">Henüz deney yok</small></article>
+                    <article class="card summary-card"><span>Son çalışma</span><strong id="overview-status">Henüz yok</strong><small id="overview-date">İlk deneyi başlatın</small></article>
+                </div>
+                <div class="dashboard-grid">
+                    <article class="card quick-experiment">
+                        <h2>Yeni karşılaştırma</h2><p class="muted">Algoritmaları seçin, ilk deneyinizi başlatın.</p>
+                        <div class="quick-algorithms">
+                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-512"><span><strong>ML-KEM-512</strong><small>NIST standardı · Seviye 1</small></span></label>
+                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-768" checked><span><strong>ML-KEM-768</strong><small>NIST standardı · Seviye 3</small></span></label>
+                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-1024" checked><span><strong>ML-KEM-1024</strong><small>NIST standardı · Seviye 5</small></span></label>
+                        </div>
+                        <button class="btn btn-primary" id="quick-start">DENEYİ YAPILANDIR</button>
+                    </article>
+                    <article class="card"><h2>Son karşılaştırma</h2><p class="muted" id="overview-environment">Henüz sonuç bulunmuyor.</p><div id="overview-result" class="mini-results empty-state">Bir deney tamamlandığında gerçek sonuçlar burada görünecek.</div><div class="information-box" id="overview-insight">Sonuçlar yalnızca tamamlanan deneylerin ölçümlerinden hesaplanır.</div><button class="btn btn-secondary" data-navigate="page-comparison">Karşılaştırmayı aç</button></article>
+                </div>
+            </section>
+
+            <section class="tab-pane" id="page-experiment">
+                <form id="experiment-form" class="experiment-layout">
+                    <article class="card">
+                        <h2>Deney yapılandırması</h2>
+                        <fieldset><legend>Algoritma ailesi</legend><div class="family-options"><label class="algorithm-option"><input type="radio" name="family" value="kem" checked><span>Anahtar kapsülleme (KEM)</span></label><label class="algorithm-option"><input type="radio" name="family" value="signature"><span>Dijital imza</span></label></div></fieldset>
+                        <fieldset><legend>Algoritmalar</legend><div class="algorithm-grid" id="experiment-algorithms"></div><p class="muted helper">Classic McEliece, SLH-DSA, ML-DSA-44/87 ve Falcon bu sürümde desteklenmiyor.</p></fieldset>
+                        <div class="two-col-grid"><div class="field-group"><label for="experiment-profile">Çalışma profili</label><select id="experiment-profile"><option value="balanced">Dengeli karşılaştırma</option><option value="speed">Hız odaklı görünüm</option><option value="size">Anahtar ve çıktı boyutu</option><option disabled>Bellek tüketimi — henüz ölçülmüyor</option><option disabled>Ağ yükü — henüz ölçülmüyor</option></select></div><div class="field-group"><label for="experiment-iterations">Tekrar sayısı</label><input id="experiment-iterations" type="number" min="1" max="1000" value="10" required><small class="muted">1–1000 tekrar · İlk deneme için 10 önerilir</small></div></div>
+                        <p class="information-box">Her algoritma için 1 ısınma turu yapılır; sonraki tekrarlar ölçülür. Profiller aynı işlemleri ölçer, sonuçların sıralamasını değiştirir. Bellek ve gerçek ağ trafiği henüz ölçülmüyor.</p>
+                        <button class="btn btn-primary full-width" id="experiment-submit" type="submit">DENEYİ BAŞLAT</button><div class="status-bar" id="experiment-status" role="status" aria-live="polite">Hazır</div>
+                    </article>
+                    <aside class="card experiment-summary"><h2>Deney özeti</h2><dl id="experiment-summary"></dl><div class="information-box"><strong id="environment-mode">Ortam kontrol ediliyor</strong><p id="environment-detail">Servis bilgisi bekleniyor.</p></div><p class="muted helper">İşlem süreleri C motorundan alınır. JSON, Base64 ve socket aktarımı bu sürelere dahil değildir.</p></aside>
+                </form>
+            </section>
+
+            <section class="tab-pane" id="page-comparison">
+                <div class="page-toolbar"><div><label for="comparison-record">Deney seçimi</label><select id="comparison-record"><option value="">Henüz kayıt yok</option></select></div><button class="btn btn-secondary" id="comparison-export" disabled>RAPORU İNDİR</button></div>
+                <div id="comparison-empty" class="card empty-state">Henüz karşılaştırma bulunmuyor. Yeni Deney ekranından bir deney başlatın.</div>
+                <div id="comparison-content" hidden>
+                    <div id="comparison-summary" class="overview-stats"></div>
+                    <div class="comparison-layout"><article class="card"><h2>Performans karşılaştırması</h2><p class="muted helper">Düşük değer daha iyi · Ortalama işlem süreleri</p><div class="metric-tabs" id="comparison-metrics"><button type="button" class="metric-btn active" data-metric="keygen_us">Anahtar üretme</button><button type="button" class="metric-btn" data-metric="operation_us">İşlem</button><button type="button" class="metric-btn" data-metric="recovery_us">Doğrulama / açma</button><button type="button" class="metric-btn" data-metric="public_key_bytes">Açık anahtar</button><button type="button" class="metric-btn" data-metric="output_bytes">Çıktı boyutu</button></div><div id="comparison-bars" class="comparison-bars"></div></article><article class="card"><h2>Metrik özeti</h2><div class="benchmark-table-container"><table class="benchmark-table"><thead><tr><th>Algoritma</th><th>Açık anahtar</th><th>Çıktı</th><th>Toplam süre</th><th>Durum</th></tr></thead><tbody id="comparison-table"></tbody></table></div><div class="information-box" id="comparison-insight"></div><p class="muted helper" id="comparison-context"></p></article></div>
+                </div>
+            </section>
+
+            <section class="tab-pane" id="page-history">
+                <div class="page-toolbar"><input type="search" id="history-search" placeholder="Deneylerde ara…" aria-label="Deneylerde ara"><select id="history-family" aria-label="Algoritma ailesi filtresi"><option value="all">Tüm aileler</option><option value="kem">KEM</option><option value="signature">Dijital imza</option></select><select id="history-status" aria-label="Deney durum filtresi"><option value="all">Tüm durumlar</option><option value="completed">Tamamlandı</option><option value="failed">Başarısız</option></select><button class="btn btn-primary" data-navigate="page-experiment">YENİ DENEY</button></div>
+                <article class="card"><p class="muted helper">Kayıtlar bu tarayıcıda tutulur; ekip üyeleriyle otomatik paylaşılmaz. Anahtarlar ve mesajlar kaydedilmez. En son 100 deney saklanır.</p><div class="benchmark-table-container"><table class="benchmark-table history-table"><thead><tr><th>Deney</th><th>Algoritmalar</th><th>Profil</th><th>Tarih</th><th>Süre</th><th>Durum</th><th></th></tr></thead><tbody id="history-table"></tbody></table></div><p class="empty-state" id="history-empty">Henüz deney kaydı yok.</p></article>
+            </section>
+
+            <section class="tab-pane" id="page-reports">
+                <article class="card"><h2>Deney raporları</h2><p class="muted">Tamamlanan deneylerin gerçek ayarlarını ve ölçümlerini dışa aktarın.</p><div class="page-toolbar"><label for="report-record">Deney</label><select id="report-record"><option value="">Henüz kayıt yok</option></select></div><div class="btn-group"><button class="btn btn-primary" id="report-json" disabled>JSON İNDİR</button><button class="btn btn-secondary" id="report-csv" disabled>CSV İNDİR</button><button class="btn btn-secondary" id="report-print" disabled>YAZDIR / PDF KAYDET</button></div><div id="report-preview" class="report-preview empty-state">Tamamlanmış bir deney seçin.</div><p class="information-box">Raporda anahtarlar, ortak sır veya mesaj içeriği bulunmaz. Bellek ve ağ tüketimi ölçülmediği için raporda “ölçülmedi” olarak belirtilir.</p></article>
+            </section>
+
             <!-- 1. KEM Operations -->
-            <div class="card tab-pane active" id="card-kem">
+            <div class="card tab-pane" id="card-kem">
                 <div class="card-title">
                     <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
                     <span>KEM Operations (FIPS 203 - ML-KEM-768)</span>
@@ -348,6 +407,7 @@
         </div>
     </div>
 
-    <script src="/static/js/dashboard.js?v=8"></script>
+    <script src="/static/js/dashboard.js?v=9"></script>
+    <script src="/static/js/laboratory.js?v=1"></script>
 </body>
 </html>
