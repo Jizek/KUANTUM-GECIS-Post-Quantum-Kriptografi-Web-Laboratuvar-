@@ -230,7 +230,7 @@ function renderChart(data) {
             plugins: {
                 legend: {
                     labels: {
-                        color: "#94a3b8",
+                        color: "#64748b",
                         font: { family: "'Inter', sans-serif", size: 12 },
                         padding: 16,
                         usePointStyle: true,
@@ -238,10 +238,10 @@ function renderChart(data) {
                     }
                 },
                 tooltip: {
-                    backgroundColor: "#1e293b",
-                    titleColor: "#f1f5f9",
-                    bodyColor: "#94a3b8",
-                    borderColor: "#334155",
+                    backgroundColor: "#ffffff",
+                    titleColor: "#172033",
+                    bodyColor: "#64748b",
+                    borderColor: "#dbe3f0",
                     borderWidth: 1,
                     padding: 12,
                     cornerRadius: 8,
@@ -259,16 +259,16 @@ function renderChart(data) {
             },
             scales: {
                 x: {
-                    ticks: { color: "#94a3b8", font: { size: 12 } },
-                    grid: { color: "rgba(51, 65, 85, 0.5)" }
+                    ticks: { color: "#64748b", font: { size: 12 } },
+                    grid: { color: "#e5ebf4" }
                 },
                 y: {
                     ticks: {
-                        color: "#94a3b8",
+                        color: "#64748b",
                         font: { family: "'JetBrains Mono', monospace", size: 11 },
                         callback: (v) => v.toLocaleString()
                     },
-                    grid: { color: "rgba(51, 65, 85, 0.3)" },
+                    grid: { color: "#e5ebf4" },
                     title: {
                         display: true,
                         text: "Latency (µs)",

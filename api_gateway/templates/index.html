@@ -1,27 +1,30 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="tr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="Post-Quantum Cryptography Benchmark Laboratory — Compare RSA-2048 vs ML-KEM-512, ML-KEM-768, and ML-KEM-1024 performance, key sizes, and AES-256-GCM hybrid encryption.">
-    <title>PQC Benchmark Lab — Post-Quantum Cryptography</title>
+    <title>Kuantum Geçiş — PQC Web Laboratuvarı</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css?v=8">
+    <link rel="stylesheet" href="/static/css/theme.css?v=1">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div class="app-container">
         <header>
-            <h1>PQC Benchmark Lab <span class="badge">ML-KEM-512 / 768 / 1024</span></h1>
-            <p>Post-Quantum Key Encapsulation (FIPS 203) &amp; Digital Signature (FIPS 204) Lab</p>
+            <p class="page-eyebrow">KUANTUM GEÇİŞ / PQC WEB LABORATUVARI</p>
+            <h1>Algoritma Laboratuvarı</h1>
+            <p>Anahtar kapsülleme, dijital imza ve hibrit şifreleme deneyleri</p>
         </header>
 
-        <nav class="tab-nav">
+        <nav class="tab-nav" aria-label="Laboratuvar ekranları">
+            <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">Q</span><div><strong>KUANTUM GEÇİŞ</strong><small>PQC Web Laboratuvarı</small></div></div>
             <button class="tab-btn active" data-tab="card-kem">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-                <span>KEM &amp; Benchmark</span>
+                <span>Anahtar Kapsülleme</span>
             </button>
             <button class="tab-btn" data-tab="card-hybrid">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -35,6 +38,7 @@
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
                 <span>Karşılaştırma</span>
             </button>
+            <p class="sidebar-note">Deney alanı<br><span>ML-KEM · ML-DSA · AES-GCM</span></p>
         </nav>
 
         <div class="tab-content-area">

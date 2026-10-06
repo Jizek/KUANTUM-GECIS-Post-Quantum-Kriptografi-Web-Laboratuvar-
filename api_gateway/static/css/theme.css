@@ -1,0 +1,96 @@
+/* PDF tasarım sistemi: mevcut çalışan deney ekranlarının açık tema uyarlaması. */
+:root {
+    --bg-primary: #f3f6fb;
+    --bg-secondary: #edf1f8;
+    --bg-card: #ffffff;
+    --bg-card-hover: #f7f9fd;
+    --bg-input: #f8fafd;
+    --bg-input-focus: #ffffff;
+    --border: #dbe3f0;
+    --border-hover: #c3cee1;
+    --border-focus: #5869dd;
+    --text-primary: #172033;
+    --text-secondary: #64748b;
+    --text-muted: #718096;
+    --accent: #5869dd;
+    --accent-hover: #4758c5;
+    --accent-indigo: #5869dd;
+    --accent-emerald: #17b8a6;
+    --accent-emerald-hover: #108577;
+    --success: #087f70;
+    --danger: #b42336;
+    --warning: #946200;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --shadow-card: none;
+}
+
+html { font-size: 14px; }
+body { background: var(--bg-primary); }
+.app-container { width: auto; max-width: 1480px; margin-left: 244px; padding: 40px 40px 60px; }
+header { text-align: left; margin-bottom: 28px; padding: 0; }
+header h1 { color: var(--text-primary); font-size: 28px; font-weight: 600; margin: 10px 0; text-align: left; }
+header .page-eyebrow { font-size: 11px; letter-spacing: .08em; color: var(--text-secondary); }
+header p { font-size: 14px; }
+header h1 { justify-content: flex-start; }
+.tab-nav { position: fixed; inset: 0 auto 0 0; width: 244px; display: flex; flex-direction: column; gap: 12px; padding: 36px 24px; margin: 0; background: #101a2e; border: 0; border-radius: 0; z-index: 10; }
+.sidebar-brand { display: flex; align-items: center; gap: 12px; color: white; margin: 0 0 30px; }
+.brand-mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 11px; background: #17b8a6; color: white; font-size: 24px; font-weight: 700; }
+.sidebar-brand strong { font-size: 13px; letter-spacing: .02em; }
+.sidebar-brand small { display: block; font-size: 11px; color: #9aaac3; margin-top: 4px; }
+.tab-btn { flex: 0 0 auto; justify-content: flex-start; width: 100%; min-height: 52px; padding: 14px 16px; text-align: left; border: 1px solid transparent; border-radius: 11px; color: #adbad0; font-size: 13px; }
+.tab-btn:hover:not(.active), .tab-btn.active { color: white; background: #1d2b45; border-color: transparent; }
+.tab-btn.active { box-shadow: inset 3px 0 #17b8a6; }
+.sidebar-note { margin-top: auto; padding: 16px 12px 0; border-top: 1px solid #2c3950; color: #c5d0e2; font-size: 12px; line-height: 1.8; }
+.sidebar-note span { font-size: 10px; color: #91a0b8; }
+.tab-content-area { min-width: 0; }
+.card { border: 1px solid var(--border); padding: 28px; border-radius: var(--radius-lg); box-shadow: none; }
+.card-title, .section-title { color: var(--text-primary); font-size: 16px; font-weight: 600; }
+.dsa-section-title { color: var(--text-primary); }
+.card-title-svg, #card-benchmark .card-title-svg, #card-hybrid .card-title-svg { stroke: var(--accent); }
+#card-dsa .card-title-svg, .section-title-svg { stroke: #108577; }
+.btn { border-radius: 9px; min-height: 42px; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: white; }
+.btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+.btn-secondary { background: white; color: var(--text-primary); border-color: var(--border); }
+.btn-secondary:hover:not(:disabled) { background: #edf0ff; color: var(--accent-hover); border-color: #b9c2f2; }
+#btn-dsa-keypair, #btn-dsa-sign, #btn-dsa-verify { background: #108577; border-color: #108577; }
+#btn-dsa-keypair:hover:not(:disabled), #btn-dsa-sign:hover:not(:disabled), #btn-dsa-verify:hover:not(:disabled) { background: #086f63; border-color: #086f63; }
+.input-field, .output-field { color: var(--text-primary); border-color: var(--border); border-radius: 9px; }
+.input-field:focus, .output-field:focus, input:focus { box-shadow: 0 0 0 3px rgba(88,105,221,.12); }
+.hybrid-flow-indicator, .dsa-flow-indicator, .stat-card, .chart-container, .benchmark-table-container { background: #f8fafd; border-color: var(--border); border-radius: 12px; }
+.flow-step, .badge { background: #edf0ff; color: #4758c5; border-color: #d9defb; }
+.flow-step.highlight { background: #e7f7f4; color: #087f70; border-color: #c4ebe4; }
+.dsa-flow-indicator .flow-step.dsa-step { background: #e7f7f4; color: #087f70; border-color: #c4ebe4; }
+.status-bar { background: #f3f6fb; color: #596b84; border-color: var(--border); }
+.status-bar.success, .verify-result.success { color: #087f70; background: #e7f7f4; border-color: #b8e4db; }
+.status-bar.error, .verify-result.error { color: #b42336; background: #fff0f2; border-color: #f4c9d0; }
+.status-bar.loading { color: #946200; background: #fff8e6; border-color: #eddaac; }
+.stat-value, .num-cell, .algo-cell { color: var(--text-primary); }
+.stat-value { color: var(--accent); }
+.benchmark-table thead { background: #edf1f8; }
+.benchmark-table th { color: #50617a; }
+.benchmark-table tbody tr:hover { background: #edf0ff; }
+.algo-tag-pqc { background: #edf0ff; border-color: #d9defb; color: #4758c5; }
+.algo-tag-classic { background: #edf1f8; border-color: var(--border); color: #50617a; }
+::-webkit-scrollbar-track { background: #f3f6fb; }
+::-webkit-scrollbar-thumb { background: #c3cee1; }
+button:focus-visible { outline: 3px solid #17b8a6; outline-offset: 3px; }
+
+@media (max-width: 1000px) {
+    .app-container { margin-left: 210px; padding: 28px 24px; }
+    .tab-nav { width: 210px; padding: 28px 16px; }
+}
+@media (max-width: 700px) {
+    .app-container { margin-left: 0; padding: 20px 16px; }
+    .tab-nav { position: static; width: auto; margin: 0 0 24px; padding: 16px; border-radius: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sidebar-brand { grid-column: 1 / -1; margin-bottom: 8px; }
+    .tab-btn { font-size: 12px; min-height: 48px; padding: 10px; }
+    .sidebar-note { display: none; }
+    header h1 { font-size: 24px; }
+    .card { padding: 20px 16px; }
+    .two-col-grid, .hybrid-grid, .benchmark-stats { grid-template-columns: 1fr; }
+    .btn-group { flex-wrap: wrap; }
+    .btn-group .btn { flex: 1 1 140px; }
+    .benchmark-table-container { overflow-x: auto; }
+}
