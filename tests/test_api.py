@@ -123,7 +123,11 @@ async def test_benchmark_default_iterations(client: AsyncClient):
 async def test_dashboard_loads(client: AsyncClient):
     resp = await client.get("/")
     assert resp.status_code == 200
-    assert "PQC Benchmark Lab" in resp.text
+    assert "Kuantum Geçiş" in resp.text
+    assert "page-overview" in resp.text
+    assert "page-experiment" in resp.text
+    assert "page-history" in resp.text
+    assert "page-reports" in resp.text
     assert "ML-KEM-512" in resp.text
     assert "ML-KEM-768" in resp.text
     assert "card-rsa" in resp.text

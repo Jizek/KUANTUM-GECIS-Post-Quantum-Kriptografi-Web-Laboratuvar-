@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from app.routers import benchmark, dsa, hybrid, kem
+from app.routers import benchmark, dsa, experiments, hybrid, kem
 from app.uds_client import UDSConnectionRefusedError, UDSError, UDSTimeoutError
 from fastapi import FastAPI, Request
 from fastapi.responses import HTMLResponse, JSONResponse
@@ -23,6 +23,7 @@ app.include_router(kem.router)
 app.include_router(benchmark.router)
 app.include_router(hybrid.router)
 app.include_router(dsa.router)
+app.include_router(experiments.router)
 
 
 @app.exception_handler(UDSTimeoutError)
