@@ -1,235 +1,413 @@
 <!DOCTYPE html>
-<html lang="tr">
+<html lang="tr" translate="no">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="google" content="notranslate">
     <meta name="description" content="Post-Quantum Cryptography Benchmark Laboratory — Compare RSA-2048 vs ML-KEM-512, ML-KEM-768, and ML-KEM-1024 performance, key sizes, and AES-256-GCM hybrid encryption.">
     <title>Kuantum Geçiş — PQC Web Laboratuvarı</title>
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/img/favicon-32.png?v=1">
+    <link rel="icon" type="image/png" sizes="64x64" href="/static/img/favicon-64.png?v=1">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/img/apple-touch-icon.png?v=1">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css?v=8">
-    <link rel="stylesheet" href="/static/css/theme.css?v=2">
+    <link rel="stylesheet" href="/static/css/style.css?v=13">
+    <link rel="stylesheet" href="/static/css/theme.css?v=9">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
 </head>
 <body>
     <div class="app-container">
         <header>
-            <p class="page-eyebrow">KUANTUM GEÇİŞ / PQC WEB LABORATUVARI</p>
-            <h1 id="page-title">Algoritma Karşılaştırması</h1>
-            <p id="page-subtitle">Genel bakış / Gerçek deney sonuçları</p>
+            <div class="header-row">
+                <div class="header-title-wrap">
+                    <h1 id="page-title" data-i18n="page_title_overview">Algoritma Karşılaştırması</h1>
+                    <div id="engine-badge" class="engine-badge" hidden></div>
+                </div>
+                <div class="header-controls">
+                    <div class="lang-dropdown-wrapper">
+                        <button id="lang-btn" class="lang-globe-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Dil" data-i18n-aria-label="lang_switch_label" data-i18n-title="lang_switch_label">
+                            <svg class="lang-globe-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#172033" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/><path d="M2 12h20"/></svg>
+                        </button>
+                        <div id="lang-menu" class="lang-menu" role="menu" hidden>
+                            <button id="lang-tr" class="lang-menu-item active" type="button" role="menuitemradio" aria-checked="true" tabindex="-1">
+                                <span class="lang-item-left">
+                                    <svg class="lang-check-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="#17B8A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4"/></svg>
+                                    <span class="lang-name" data-i18n="lang_tr">Türkçe</span>
+                                </span>
+                                <span class="lang-code">TR</span>
+                            </button>
+                            <button id="lang-en" class="lang-menu-item" type="button" role="menuitemradio" aria-checked="false" tabindex="-1">
+                                <span class="lang-item-left">
+                                    <svg class="lang-check-icon" viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="#17B8A6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 8.5 6.5 12 13 4"/></svg>
+                                    <span class="lang-name" data-i18n="lang_en">English</span>
+                                </span>
+                                <span class="lang-code">EN</span>
+                            </button>
+                        </div>
+                    </div>
+                    <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-label="Gezinme menüsünü aç veya kapat" data-i18n-title="mobile_menu_label">
+                        <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="2" y1="4" x2="14" y2="4"/><line x1="2" y1="8" x2="14" y2="8"/><line x1="2" y1="12" x2="14" y2="12"/></svg>
+                        <span data-i18n="mobile_menu_text">Menü</span>
+                    </button>
+                </div>
+            </div>
+            <p id="page-subtitle" data-i18n="page_sub_overview">Deney sonuçları</p>
         </header>
 
         <nav class="tab-nav" aria-label="Laboratuvar ekranları">
-            <div class="sidebar-brand"><span class="brand-mark" aria-hidden="true">Q</span><div><strong>KUANTUM GEÇİŞ</strong><small>PQC Web Laboratuvarı</small></div></div>
-            <button class="mobile-menu-toggle" type="button" aria-expanded="false" aria-label="Gezinme menüsünü aç veya kapat">Menü</button>
-            <button class="tab-btn active" data-tab="page-overview">Genel Bakış</button>
-            <button class="tab-btn" data-tab="page-experiment">Yeni Deney</button>
-            <button class="tab-btn" data-tab="page-comparison">Karşılaştırmalar</button>
-            <button class="tab-btn" data-tab="page-history">Deney Geçmişi</button>
-            <button class="tab-btn" data-tab="page-reports">Raporlar</button>
-            <span class="nav-section-label">İNTERAKTİF LABORATUVAR</span>
+            <div class="sidebar-brand">
+                <img class="brand-logo" src="/static/img/logo-mark.png?v=1" alt="KUANTUM GEÇİŞ" width="56" height="56">
+                <div class="brand-text">
+                    <span class="brand-wordmark"><span class="brand-w1">KUANTUM</span> <span class="brand-w2">GEÇİŞ</span></span>
+                    <span class="brand-sub" data-i18n="brand_sub">PQC Web Laboratuvarı</span>
+                </div>
+            </div>
+            <button class="tab-btn active" data-tab="page-overview" data-i18n="nav_overview">Genel Bakış</button>
+            <button class="tab-btn" data-tab="page-experiment" data-i18n="nav_experiment">Yeni Deney</button>
+            <button class="tab-btn" data-tab="page-comparison" data-i18n="nav_comparison">Karşılaştırmalar</button>
+            <button class="tab-btn" data-tab="page-history" data-i18n="nav_history">Deney Geçmişi</button>
+            <button class="tab-btn" data-tab="page-reports" data-i18n="nav_reports">Raporlar</button>
+            <span class="nav-section-label" data-i18n="nav_lab_label">İNTERAKTİF LABORATUVAR</span>
             <button class="tab-btn" data-tab="card-kem">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-                <span>Anahtar Kapsülleme</span>
+                <span data-i18n="nav_kem">Anahtar Kapsülleme</span>
             </button>
             <button class="tab-btn" data-tab="card-hybrid">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                <span>Hibrit Şifreleme</span>
+                <span data-i18n="nav_hybrid">Hibrit Şifreleme</span>
             </button>
             <button class="tab-btn" data-tab="card-dsa">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>
-                <span>ML-DSA-65 İmza</span>
+                <span data-i18n="nav_dsa">ML-DSA-65 İmza</span>
             </button>
             <button class="tab-btn" data-tab="card-benchmark">
                 <svg class="tab-svg" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                <span>Karşılaştırma</span>
+                <span data-i18n="nav_benchmark">Benchmark</span>
             </button>
-            <p class="sidebar-note">Deney alanı<br><span>ML-KEM · ML-DSA · AES-GCM</span></p>
+            <p class="sidebar-note">
+                <span data-i18n="nav_note">Deney alanı</span><br>
+                <span data-i18n="nav_note_sub">ML-KEM · ML-DSA · AES-GCM</span>
+            </p>
         </nav>
 
         <div class="tab-content-area">
             <section class="tab-pane active" id="page-overview">
                 <div class="overview-stats">
-                    <article class="card summary-card"><span>Toplam deney</span><strong id="overview-count">0</strong><small>Bu tarayıcıdaki kayıtlar</small></article>
-                    <article class="card summary-card"><span>Test edilen algoritma</span><strong id="overview-algorithms">0</strong><small id="overview-families">Henüz deney yok</small></article>
-                    <article class="card summary-card"><span>Son çalışma</span><strong id="overview-status">Henüz yok</strong><small id="overview-date">İlk deneyi başlatın</small></article>
+                    <article class="card summary-card">
+                        <span data-i18n="overview_count_label">Toplam deney</span>
+                        <strong id="overview-count">0</strong>
+                        <small data-i18n="overview_count_sub">Bu tarayıcıdaki kayıtlar</small>
+                    </article>
+                    <article class="card summary-card">
+                        <span data-i18n="overview_algo_label">Test edilen algoritma</span>
+                        <strong id="overview-algorithms">0</strong>
+                        <small id="overview-families">Henüz deney yok</small>
+                    </article>
+                    <article class="card summary-card">
+                        <span data-i18n="overview_last_label">Son çalışma</span>
+                        <strong id="overview-status">Henüz yok</strong>
+                        <small id="overview-date">İlk deneyi başlatın</small>
+                    </article>
                 </div>
                 <div class="dashboard-grid">
                     <article class="card quick-experiment">
-                        <h2>Yeni karşılaştırma</h2><p class="muted">Algoritmaları seçin, ilk deneyinizi başlatın.</p>
+                        <h2 data-i18n="overview_new_card_title">Yeni karşılaştırma</h2>
+                        <p class="muted" data-i18n="overview_new_card_desc">Algoritmaları seçin, ilk deneyinizi başlatın.</p>
                         <div class="quick-algorithms">
-                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-512"><span><strong>ML-KEM-512</strong><small>NIST standardı · Seviye 1</small></span></label>
-                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-768" checked><span><strong>ML-KEM-768</strong><small>NIST standardı · Seviye 3</small></span></label>
-                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-1024" checked><span><strong>ML-KEM-1024</strong><small>NIST standardı · Seviye 5</small></span></label>
+                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-512"><span><strong>ML-KEM-512</strong><small data-i18n="nist_level1">NIST standardı · Seviye 1</small></span></label>
+                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-768" checked><span><strong>ML-KEM-768</strong><small data-i18n="nist_level3">NIST standardı · Seviye 3</small></span></label>
+                            <label class="algorithm-option"><input type="checkbox" name="quick-algorithm" value="ML-KEM-1024" checked><span><strong>ML-KEM-1024</strong><small data-i18n="nist_level5">NIST standardı · Seviye 5</small></span></label>
                         </div>
-                        <button class="btn btn-primary" id="quick-start">DENEYİ YAPILANDIR</button>
+                        <button class="btn btn-primary" id="quick-start" data-i18n="overview_btn_configure">DENEYİ YAPILANDIR</button>
                     </article>
-                    <article class="card"><h2>Son karşılaştırma</h2><p class="muted" id="overview-environment">Henüz sonuç bulunmuyor.</p><div id="overview-result" class="mini-results empty-state">Bir deney tamamlandığında gerçek sonuçlar burada görünecek.</div><div class="information-box" id="overview-insight">Sonuçlar yalnızca tamamlanan deneylerin ölçümlerinden hesaplanır.</div><button class="btn btn-secondary" data-navigate="page-comparison">Karşılaştırmayı aç</button></article>
+                    <article class="card">
+                        <h2 data-i18n="overview_last_card_title">Son karşılaştırma</h2>
+                        <p class="muted" id="overview-environment">Henüz sonuç bulunmuyor.</p>
+                        <div id="overview-result" class="mini-results empty-state">Bir deney tamamlandığında sonuçlar burada görünecek.</div>
+                        <div class="information-box" id="overview-insight">Sonuçlar yalnızca tamamlanan deneylerin ölçümlerinden hesaplanır.</div>
+                        <button class="btn btn-secondary" data-navigate="page-comparison" data-i18n="overview_open_comparison">Karşılaştırmayı aç</button>
+                    </article>
                 </div>
             </section>
 
             <section class="tab-pane" id="page-experiment">
                 <form id="experiment-form" class="experiment-layout">
                     <article class="card">
-                        <h2>Deney yapılandırması</h2>
-                        <fieldset><legend>Algoritma ailesi</legend><div class="family-options"><label class="algorithm-option"><input type="radio" name="family" value="kem" checked><span>Anahtar kapsülleme (KEM)</span></label><label class="algorithm-option"><input type="radio" name="family" value="signature"><span>Dijital imza</span></label></div></fieldset>
-                        <fieldset><legend>Algoritmalar</legend><div class="algorithm-grid" id="experiment-algorithms"></div><p class="muted helper">Classic McEliece, SLH-DSA, ML-DSA-44/87 ve Falcon bu sürümde desteklenmiyor.</p></fieldset>
-                        <div class="two-col-grid"><div class="field-group"><label for="experiment-profile">Çalışma profili</label><select id="experiment-profile"><option value="balanced">Dengeli karşılaştırma</option><option value="speed">Hız odaklı görünüm</option><option value="size">Anahtar ve çıktı boyutu</option><option disabled>Bellek tüketimi — henüz ölçülmüyor</option><option disabled>Ağ yükü — henüz ölçülmüyor</option></select></div><div class="field-group"><label for="experiment-iterations">Tekrar sayısı</label><input id="experiment-iterations" type="number" min="1" max="1000" value="10" required><small class="muted">1–1000 tekrar · İlk deneme için 10 önerilir</small></div></div>
-                        <p class="information-box">Her algoritma için 1 ısınma turu yapılır; sonraki tekrarlar ölçülür. Profiller aynı işlemleri ölçer, sonuçların sıralamasını değiştirir. Bellek ve gerçek ağ trafiği henüz ölçülmüyor.</p>
-                        <button class="btn btn-primary full-width" id="experiment-submit" type="submit">DENEYİ BAŞLAT</button><div class="status-bar" id="experiment-status" role="status" aria-live="polite">Hazır</div>
+                        <h2 data-i18n="exp_config_title">Deney yapılandırması</h2>
+                        <fieldset>
+                            <legend data-i18n="exp_family_legend">Algoritma ailesi</legend>
+                            <div class="family-options">
+                                <label class="algorithm-option"><input type="radio" name="family" value="kem" checked><span data-i18n="exp_family_kem">Anahtar kapsülleme (KEM)</span></label>
+                                <label class="algorithm-option"><input type="radio" name="family" value="signature"><span data-i18n="exp_family_sig">Dijital imza</span></label>
+                            </div>
+                        </fieldset>
+                        <fieldset>
+                            <legend data-i18n="exp_algo_legend">Algoritmalar</legend>
+                            <div class="algorithm-grid" id="experiment-algorithms"></div>
+                            <p class="muted helper" data-i18n="exp_algo_helper">Classic McEliece, SLH-DSA, ML-DSA-44/87 ve Falcon bu sürümde desteklenmiyor.</p>
+                        </fieldset>
+                        <div class="two-col-grid">
+                            <div class="field-group">
+                                <label for="experiment-profile" data-i18n="exp_profile_label">Çalışma profili</label>
+                                <select id="experiment-profile">
+                                    <option value="balanced" data-i18n="exp_profile_balanced">Dengeli karşılaştırma</option>
+                                    <option value="speed" data-i18n="exp_profile_speed">Hız odaklı görünüm</option>
+                                    <option value="size" data-i18n="exp_profile_size">Anahtar ve çıktı boyutu</option>
+                                    <option disabled data-i18n="exp_profile_mem">Bellek tüketimi — henüz ölçülmüyor</option>
+                                    <option disabled data-i18n="exp_profile_net">Ağ yükü — henüz ölçülmüyor</option>
+                                </select>
+                            </div>
+                            <div class="field-group">
+                                <label for="experiment-iterations" data-i18n="exp_iter_label">Tekrar sayısı</label>
+                                <input id="experiment-iterations" type="number" min="1" max="1000" value="10" required>
+                                <small class="muted" data-i18n="exp_iter_helper">1–1000 tekrar · İlk deneme için 10 önerilir</small>
+                            </div>
+                        </div>
+                        <p class="information-box" data-i18n="exp_info">Her algoritma için 1 ısınma turu yapılır; sonraki tekrarlar ölçülür. Profiller aynı işlemleri ölçer, sonuçların sıralamasını değiştirir. Bellek ve ağ trafiği henüz ölçülmüyor.</p>
+                        <button class="btn btn-primary full-width" id="experiment-submit" type="submit" data-i18n="exp_submit">DENEYİ BAŞLAT</button>
+                        <div class="status-bar" id="experiment-status" role="status" aria-live="polite" data-i18n="exp_status_ready">Hazır</div>
                     </article>
-                    <aside class="card experiment-summary"><h2>Deney özeti</h2><dl id="experiment-summary"></dl><div class="information-box"><strong id="environment-mode">Ortam kontrol ediliyor</strong><p id="environment-detail">Servis bilgisi bekleniyor.</p></div><p class="muted helper">İşlem süreleri C motorundan alınır. JSON, Base64 ve socket aktarımı bu sürelere dahil değildir.</p></aside>
+                    <aside class="card experiment-summary">
+                        <h2 data-i18n="exp_summary_title">Deney özeti</h2>
+                        <dl id="experiment-summary"></dl>
+                        <div class="information-box">
+                            <strong id="environment-mode" data-i18n="exp_env_checking">Ortam kontrol ediliyor</strong>
+                            <p id="environment-detail" data-i18n="exp_env_waiting">Servis bilgisi bekleniyor.</p>
+                        </div>
+                        <p class="muted helper" data-i18n="exp_env_helper">İşlem süreleri C motorundan alınır. JSON, Base64 ve socket aktarımı bu sürelere dahil değildir.</p>
+                    </aside>
                 </form>
             </section>
 
             <section class="tab-pane" id="page-comparison">
-                <div class="page-toolbar"><div><label for="comparison-record">Deney seçimi</label><select id="comparison-record"><option value="">Henüz kayıt yok</option></select></div><button class="btn btn-secondary" id="comparison-export" disabled>RAPORU İNDİR</button></div>
-                <div id="comparison-empty" class="card empty-state">Henüz karşılaştırma bulunmuyor. Yeni Deney ekranından bir deney başlatın.</div>
+                <div class="page-toolbar">
+                    <div>
+                        <label for="comparison-record" data-i18n="comp_select_label">Deney seçimi</label>
+                        <select id="comparison-record"><option value="" data-i18n="comp_select_empty">Henüz kayıt yok</option></select>
+                    </div>
+                    <button class="btn btn-secondary" id="comparison-export" disabled data-i18n="comp_export_btn">RAPORU İNDİR</button>
+                </div>
+                <div id="comparison-empty" class="card empty-state" data-i18n="comp_empty">Henüz karşılaştırma bulunmuyor. Yeni Deney ekranından bir deney başlatın.</div>
                 <div id="comparison-content" hidden>
                     <div id="comparison-summary" class="overview-stats"></div>
-                    <div class="comparison-layout"><article class="card"><h2>Performans karşılaştırması</h2><p class="muted helper">Düşük değer daha iyi · Ortalama işlem süreleri</p><div class="metric-tabs" id="comparison-metrics"><button type="button" class="metric-btn active" data-metric="keygen_us">Anahtar üretme</button><button type="button" class="metric-btn" data-metric="operation_us">İşlem</button><button type="button" class="metric-btn" data-metric="recovery_us">Doğrulama / açma</button><button type="button" class="metric-btn" data-metric="public_key_bytes">Açık anahtar</button><button type="button" class="metric-btn" data-metric="output_bytes">Çıktı boyutu</button></div><div id="comparison-bars" class="comparison-bars"></div></article><article class="card"><h2>Metrik özeti</h2><div class="benchmark-table-container"><table class="benchmark-table"><thead><tr><th>Algoritma</th><th>Açık anahtar</th><th>Çıktı</th><th>Toplam süre</th><th>Durum</th></tr></thead><tbody id="comparison-table"></tbody></table></div><div class="information-box" id="comparison-insight"></div><p class="muted helper" id="comparison-context"></p></article></div>
+                    <div class="comparison-layout">
+                        <article class="card">
+                            <h2 data-i18n="comp_perf_title">Performans karşılaştırması</h2>
+                            <p class="muted helper" data-i18n="comp_perf_helper">Düşük değer daha iyi · Ortalama işlem süreleri</p>
+                            <div class="metric-tabs" id="comparison-metrics">
+                                <button type="button" class="metric-btn active" data-metric="keygen_us" data-i18n="comp_metric_keygen">Anahtar üretme</button>
+                                <button type="button" class="metric-btn" data-metric="operation_us" data-i18n="comp_metric_op">İşlem</button>
+                                <button type="button" class="metric-btn" data-metric="recovery_us" data-i18n="comp_metric_recovery">Doğrulama / açma</button>
+                                <button type="button" class="metric-btn" data-metric="public_key_bytes" data-i18n="comp_metric_pk">Açık anahtar</button>
+                                <button type="button" class="metric-btn" data-metric="output_bytes" data-i18n="comp_metric_output">Çıktı boyutu</button>
+                            </div>
+                            <div id="comparison-bars" class="comparison-bars"></div>
+                        </article>
+                        <article class="card">
+                            <h2 data-i18n="comp_summary_title">Metrik özeti</h2>
+                            <div class="benchmark-table-container">
+                                <table class="benchmark-table">
+                                    <thead>
+                                        <tr>
+                                            <th data-i18n="comp_table_algo">Algoritma</th>
+                                            <th data-i18n="comp_table_pk">Açık anahtar</th>
+                                            <th data-i18n="comp_table_output">Çıktı</th>
+                                            <th data-i18n="comp_table_total">Toplam süre</th>
+                                            <th data-i18n="comp_table_status">Durum</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="comparison-table"></tbody>
+                                </table>
+                            </div>
+                            <div class="information-box" id="comparison-insight"></div>
+                            <p class="muted helper" id="comparison-context"></p>
+                        </article>
+                    </div>
                 </div>
             </section>
 
             <section class="tab-pane" id="page-history">
-                <div class="page-toolbar"><input type="search" id="history-search" placeholder="Deneylerde ara…" aria-label="Deneylerde ara"><select id="history-family" aria-label="Algoritma ailesi filtresi"><option value="all">Tüm aileler</option><option value="kem">KEM</option><option value="signature">Dijital imza</option></select><select id="history-status" aria-label="Deney durum filtresi"><option value="all">Tüm durumlar</option><option value="completed">Tamamlandı</option><option value="failed">Başarısız</option></select><button class="btn btn-primary" data-navigate="page-experiment">YENİ DENEY</button></div>
-                <article class="card"><p class="muted helper">Kayıtlar bu tarayıcıda tutulur; ekip üyeleriyle otomatik paylaşılmaz. Anahtarlar ve mesajlar kaydedilmez. En son 100 deney saklanır.</p><div class="benchmark-table-container"><table class="benchmark-table history-table"><thead><tr><th>Deney</th><th>Algoritmalar</th><th>Profil</th><th>Tarih</th><th>Süre</th><th>Durum</th><th></th></tr></thead><tbody id="history-table"></tbody></table></div><p class="empty-state" id="history-empty">Henüz deney kaydı yok.</p></article>
+                <div class="page-toolbar">
+                    <input type="search" id="history-search" data-i18n-placeholder="hist_search_placeholder" placeholder="Deneylerde ara…" aria-label="Deneylerde ara">
+                    <select id="history-family" aria-label="Algoritma ailesi filtresi">
+                        <option value="all" data-i18n="hist_family_all">Tüm aileler</option>
+                        <option value="kem" data-i18n="hist_family_kem">KEM</option>
+                        <option value="signature" data-i18n="hist_family_sig">Dijital imza</option>
+                    </select>
+                    <select id="history-status" aria-label="Deney durum filtresi">
+                        <option value="all" data-i18n="hist_status_all">Tüm durumlar</option>
+                        <option value="completed" data-i18n="hist_status_done">Tamamlandı</option>
+                        <option value="failed" data-i18n="hist_status_fail">Başarısız</option>
+                    </select>
+                    <button class="btn btn-primary" data-navigate="page-experiment" data-i18n="hist_new_btn">YENİ DENEY</button>
+                </div>
+                <article class="card">
+                    <p class="muted helper" data-i18n="hist_helper">Kayıtlar bu tarayıcıda tutulur; ekip üyeleriyle otomatik paylaşılmaz. Anahtarlar ve mesajlar kaydedilmez. En son 100 deney saklanır.</p>
+                    <div class="benchmark-table-container">
+                        <table class="benchmark-table history-table">
+                            <thead>
+                                <tr>
+                                    <th data-i18n="hist_col_exp">Deney</th>
+                                    <th data-i18n="hist_col_algo">Algoritmalar</th>
+                                    <th data-i18n="hist_col_profile">Profil</th>
+                                    <th data-i18n="hist_col_date">Tarih</th>
+                                    <th data-i18n="hist_col_duration">Süre</th>
+                                    <th data-i18n="hist_col_status">Durum</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody id="history-table"></tbody>
+                        </table>
+                    </div>
+                    <p class="empty-state" id="history-empty" data-i18n="hist_empty">Henüz deney kaydı yok.</p>
+                </article>
             </section>
 
             <section class="tab-pane" id="page-reports">
-                <article class="card"><h2>Deney raporları</h2><p class="muted">Tamamlanan deneylerin gerçek ayarlarını ve ölçümlerini dışa aktarın.</p><div class="page-toolbar"><label for="report-record">Deney</label><select id="report-record"><option value="">Henüz kayıt yok</option></select></div><div class="btn-group"><button class="btn btn-primary" id="report-json" disabled>JSON İNDİR</button><button class="btn btn-secondary" id="report-csv" disabled>CSV İNDİR</button><button class="btn btn-secondary" id="report-print" disabled>YAZDIR / PDF KAYDET</button></div><div id="report-preview" class="report-preview empty-state">Tamamlanmış bir deney seçin.</div><p class="information-box">Raporda anahtarlar, ortak sır veya mesaj içeriği bulunmaz. Bellek ve ağ tüketimi ölçülmediği için raporda “ölçülmedi” olarak belirtilir.</p></article>
+                <article class="card">
+                    <h2 data-i18n="reports_title">Deney raporları</h2>
+                    <p class="muted" data-i18n="reports_desc">Tamamlanan deneylerin ayarlarını ve ölçümlerini dışa aktarın.</p>
+                    <div class="page-toolbar">
+                        <label for="report-record" data-i18n="reports_select_label">Deney</label>
+                        <select id="report-record"><option value="" data-i18n="reports_select_empty">Henüz kayıt yok</option></select>
+                    </div>
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="report-json" disabled data-i18n="reports_json_btn">JSON İNDİR</button>
+                        <button class="btn btn-secondary" id="report-csv" disabled data-i18n="reports_csv_btn">CSV İNDİR</button>
+                        <button class="btn btn-secondary" id="report-print" disabled data-i18n="reports_print_btn">YAZDIR / PDF KAYDET</button>
+                    </div>
+                    <div id="report-preview" class="report-preview empty-state" data-i18n="reports_empty">Tamamlanmış bir deney seçin.</div>
+                    <p class="information-box" data-i18n="reports_info">Raporda anahtarlar, ortak sır veya mesaj içeriği bulunmaz. Bellek ve ağ tüketimi ölçülmediği için raporda "ölçülmedi" olarak belirtilir.</p>
+                </article>
             </section>
 
-            <!-- 1. KEM Operations -->
             <div class="card tab-pane" id="card-kem">
                 <div class="card-title">
                     <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-                    <span>KEM Operations (FIPS 203 - ML-KEM-768)</span>
+                    <span data-i18n="kem_title">KEM İşlemleri (FIPS 203 - ML-KEM-768)</span>
                 </div>
 
                 <div class="btn-group">
-                    <button class="btn btn-primary" id="btn-keypair">Generate Keypair</button>
-                    <button class="btn btn-secondary" id="btn-encap">Encapsulate</button>
-                    <button class="btn btn-secondary" id="btn-decap">Decapsulate</button>
+                    <button class="btn btn-primary" id="btn-keypair" data-i18n="kem_btn_keypair">Anahtar Üret</button>
+                    <button class="btn btn-secondary" id="btn-encap" data-i18n="kem_btn_encap">Kapsülle</button>
+                    <button class="btn btn-secondary" id="btn-decap" data-i18n="kem_btn_decap">Kapsülü Aç</button>
                 </div>
 
                 <div class="two-col-grid">
                     <div class="field-group">
-                        <label for="out-pk">Public Key (1184 B)</label>
-                        <textarea class="output-field" id="out-pk" readonly placeholder="Base64-encoded public key will appear here…"></textarea>
+                        <label for="out-pk" data-i18n="kem_pk_label">Açık Anahtar (1184 B)</label>
+                        <textarea class="output-field" id="out-pk" readonly data-i18n-placeholder="kem_pk_placeholder" placeholder="Base64 kodlu açık anahtar burada görünecek…"></textarea>
                     </div>
                     <div class="field-group">
-                        <label for="out-sk">Secret Key (2400 B)</label>
-                        <textarea class="output-field" id="out-sk" readonly placeholder="Base64-encoded secret key will appear here…"></textarea>
+                        <label for="out-sk" data-i18n="kem_sk_label">Gizli Anahtar (2400 B)</label>
+                        <textarea class="output-field" id="out-sk" readonly data-i18n-placeholder="kem_sk_placeholder" placeholder="Base64 kodlu gizli anahtar burada görünecek…"></textarea>
                     </div>
                 </div>
 
                 <div class="two-col-grid">
                     <div class="field-group">
-                        <label for="out-ct">Ciphertext (1088 B)</label>
-                        <textarea class="output-field" id="out-ct" readonly placeholder="Base64-encoded ciphertext will appear here…"></textarea>
+                        <label for="out-ct" data-i18n="kem_ct_label">Şifreli Metin (1088 B)</label>
+                        <textarea class="output-field" id="out-ct" readonly data-i18n-placeholder="kem_ct_placeholder" placeholder="Base64 kodlu şifreli metin burada görünecek…"></textarea>
                     </div>
                     <div class="field-group">
-                        <label for="out-ss">Shared Secret (32 B)</label>
-                        <textarea class="output-field" id="out-ss" readonly placeholder="Base64-encoded shared secret will appear here…"></textarea>
+                        <label for="out-ss" data-i18n="kem_ss_label">Ortak Sır (32 B)</label>
+                        <textarea class="output-field" id="out-ss" readonly data-i18n-placeholder="kem_ss_placeholder" placeholder="Base64 kodlu ortak sır burada görünecek…"></textarea>
                     </div>
                 </div>
 
-                <div class="status-bar" id="kem-status">Ready</div>
+                <div class="status-bar" id="kem-status" data-i18n="kem_status_ready">Hazır</div>
             </div>
 
-            <!-- 2. Hybrid Encryption -->
             <div class="card tab-pane" id="card-hybrid">
                 <div class="card-title">
                     <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                    <span>Hibrit Veri Şifreleme (ML-KEM-768 + AES-256-GCM)</span>
+                    <span data-i18n="hybrid_title">Hibrit Veri Şifreleme (ML-KEM-768 + AES-256-GCM)</span>
                 </div>
 
                 <div class="hybrid-flow-indicator">
-                    <span class="flow-step">ML-KEM-768 Keypair</span>
+                    <span class="flow-step" data-i18n="hybrid_step1">ML-KEM-768 Anahtar Çifti</span>
                     <span class="flow-arrow">→</span>
-                    <span class="flow-step">Encapsulate</span>
+                    <span class="flow-step" data-i18n="hybrid_step2">Kapsülle</span>
                     <span class="flow-arrow">→</span>
-                    <span class="flow-step">Shared Secret = AES Key</span>
+                    <span class="flow-step highlight" data-i18n="hybrid_step3">Ortak Sır = AES Anahtarı</span>
                     <span class="flow-arrow">→</span>
-                    <span class="flow-step">AES-256-GCM Encrypt</span>
+                    <span class="flow-step" data-i18n="hybrid_step4">AES-256-GCM Şifrele</span>
                 </div>
 
                 <div class="field-group">
-                    <label for="hybrid-plaintext">Düz Metin (Plaintext)</label>
-                    <textarea class="input-field" id="hybrid-plaintext" placeholder="Şifrelemek istediğiniz metni buraya yazın…"></textarea>
+                    <label for="hybrid-plaintext" data-i18n="hybrid_plaintext_label">Düz Metin</label>
+                    <textarea class="input-field" id="hybrid-plaintext" data-i18n-placeholder="hybrid_plaintext_placeholder" placeholder="Şifrelemek istediğiniz metni buraya yazın…"></textarea>
                 </div>
 
                 <div class="btn-group">
                     <button class="btn btn-primary" id="btn-hybrid-encrypt">
                         <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                        <span>Şifrele</span>
+                        <span data-i18n="hybrid_encrypt_btn">Şifrele</span>
                     </button>
                     <button class="btn btn-secondary" id="btn-hybrid-decrypt">
                         <svg class="btn-svg" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>
-                        <span>Çöz</span>
+                        <span data-i18n="hybrid_decrypt_btn">Çöz</span>
                     </button>
                 </div>
 
                 <div class="hybrid-grid">
                     <div class="field-group">
-                        <label for="hybrid-kem-ct">KEM Ciphertext (1088 B)</label>
+                        <label for="hybrid-kem-ct" data-i18n="hybrid_kem_ct_label">KEM Şifreli Metin (1088 B)</label>
                         <textarea class="output-field" id="hybrid-kem-ct" readonly placeholder="ML-KEM ciphertext…"></textarea>
                     </div>
                     <div class="field-group">
-                        <label for="hybrid-aes-ct">AES Ciphertext</label>
+                        <label for="hybrid-aes-ct" data-i18n="hybrid_aes_ct_label">AES Şifreli Metin</label>
                         <textarea class="output-field" id="hybrid-aes-ct" readonly placeholder="AES-256-GCM ciphertext…"></textarea>
                     </div>
                     <div class="field-group">
-                        <label for="hybrid-nonce">Nonce (12 B)</label>
+                        <label for="hybrid-nonce" data-i18n="hybrid_nonce_label">Nonce (12 B)</label>
                         <textarea class="output-field" id="hybrid-nonce" readonly placeholder="GCM nonce…"></textarea>
                     </div>
                     <div class="field-group">
-                        <label for="hybrid-tag">Tag (16 B)</label>
+                        <label for="hybrid-tag" data-i18n="hybrid_tag_label">Etiket (16 B)</label>
                         <textarea class="output-field" id="hybrid-tag" readonly placeholder="Authentication tag…"></textarea>
                     </div>
                 </div>
 
                 <div class="field-group">
-                    <label for="hybrid-decrypted">Çözülmüş Metin (Decrypted)</label>
-                    <textarea class="output-field decrypted-highlight" id="hybrid-decrypted" readonly placeholder="Çözülmüş metin burada görünecek…"></textarea>
+                    <label for="hybrid-decrypted" data-i18n="hybrid_decrypted_label">Çözülmüş Metin</label>
+                    <textarea class="output-field decrypted-highlight" id="hybrid-decrypted" readonly data-i18n-placeholder="hybrid_decrypted_placeholder" placeholder="Çözülmüş metin burada görünecek…"></textarea>
                 </div>
 
-                <div class="status-bar" id="hybrid-status">Ready</div>
+                <div class="status-bar" id="hybrid-status" data-i18n="hybrid_status_ready">Hazır</div>
             </div>
 
-            <!-- 3. ML-DSA-65 Digital Signature -->
             <div class="card tab-pane" id="card-dsa">
                 <div class="card-title">
                     <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><circle cx="11" cy="11" r="2"/></svg>
-                    <span>ML-DSA-65 Digital Signature (FIPS 204)</span>
+                    <span data-i18n="dsa_title">ML-DSA-65 Dijital İmza (FIPS 204)</span>
                 </div>
 
                 <div class="dsa-flow-indicator">
-                    <span class="flow-step dsa-step">Generate Keypair</span>
+                    <span class="flow-step dsa-step" data-i18n="dsa_step1">Anahtar Çifti Üret</span>
                     <span class="flow-arrow">→</span>
-                    <span class="flow-step dsa-step">Sign Message</span>
+                    <span class="flow-step dsa-step" data-i18n="dsa_step2">Mesajı İmzala</span>
                     <span class="flow-arrow">→</span>
-                    <span class="flow-step dsa-step">Verify Signature</span>
+                    <span class="flow-step dsa-step" data-i18n="dsa_step3">İmzayı Doğrula</span>
                 </div>
 
                 <div class="dsa-section">
                     <div class="dsa-section-title">
                         <svg class="section-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
-                        <span>Keypair Generation</span>
+                        <span data-i18n="dsa_keypair_section">Anahtar Çifti Üretimi</span>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-primary" id="btn-dsa-keypair">Generate Keypair</button>
+                        <button class="btn btn-primary" id="btn-dsa-keypair" data-i18n="dsa_keypair_btn">Anahtar Çifti Üret</button>
                     </div>
                     <div class="dsa-grid">
                         <div class="field-group">
-                            <label for="dsa-pk">Public Key (1952 B)</label>
-                            <textarea class="output-field" id="dsa-pk" readonly placeholder="Base64 public key…"></textarea>
+                            <label for="dsa-pk" data-i18n="dsa_pk_label">Açık Anahtar (1952 B)</label>
+                            <textarea class="output-field" id="dsa-pk" readonly data-i18n-placeholder="dsa_pk_placeholder" placeholder="Base64 açık anahtar…"></textarea>
                         </div>
                         <div class="field-group">
-                            <label for="dsa-sk">Secret Key (4032 B)</label>
-                            <textarea class="output-field" id="dsa-sk" readonly placeholder="Base64 secret key…"></textarea>
+                            <label for="dsa-sk" data-i18n="dsa_sk_label">Gizli Anahtar (4032 B)</label>
+                            <textarea class="output-field" id="dsa-sk" readonly data-i18n-placeholder="dsa_sk_placeholder" placeholder="Base64 gizli anahtar…"></textarea>
                         </div>
                     </div>
                 </div>
@@ -239,20 +417,20 @@
                 <div class="dsa-section">
                     <div class="dsa-section-title">
                         <svg class="section-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                        <span>Message Signing</span>
+                        <span data-i18n="dsa_sign_section">Mesaj İmzalama</span>
                     </div>
                     <div class="two-col-grid">
                         <div class="field-group">
-                            <label for="dsa-sign-message">Message to sign</label>
-                            <textarea class="input-field" id="dsa-sign-message" placeholder="Enter message to sign…"></textarea>
+                            <label for="dsa-sign-message" data-i18n="dsa_sign_msg_label">İmzalanacak mesaj</label>
+                            <textarea class="input-field" id="dsa-sign-message" data-i18n-placeholder="dsa_sign_msg_placeholder" placeholder="İmzalanacak mesajı girin…"></textarea>
                         </div>
                         <div class="field-group">
-                            <label for="dsa-signature">Signature (3309 B)</label>
-                            <textarea class="output-field" id="dsa-signature" readonly placeholder="Base64 signature…"></textarea>
+                            <label for="dsa-signature" data-i18n="dsa_sig_label">İmza (3309 B)</label>
+                            <textarea class="output-field" id="dsa-signature" readonly data-i18n-placeholder="dsa_sig_placeholder" placeholder="Base64 imza…"></textarea>
                         </div>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-primary" id="btn-dsa-sign">Sign</button>
+                        <button class="btn btn-primary" id="btn-dsa-sign" data-i18n="dsa_sign_btn">İmzala</button>
                     </div>
                 </div>
 
@@ -261,47 +439,52 @@
                 <div class="dsa-section">
                     <div class="dsa-section-title">
                         <svg class="section-svg" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-                        <span>Signature Verification</span>
+                        <span data-i18n="dsa_verify_section">İmza Doğrulama</span>
                     </div>
                     <div class="dsa-grid">
                         <div class="field-group">
-                            <label for="dsa-verify-message">Message to verify</label>
-                            <textarea class="input-field" id="dsa-verify-message" placeholder="Enter message to verify…"></textarea>
+                            <label for="dsa-verify-message" data-i18n="dsa_verify_msg_label">Doğrulanacak mesaj</label>
+                            <textarea class="input-field" id="dsa-verify-message" data-i18n-placeholder="dsa_verify_msg_placeholder" placeholder="Doğrulanacak mesajı girin…"></textarea>
                         </div>
                         <div class="field-group">
-                            <label for="dsa-verify-signature">Signature (Base64)</label>
-                            <textarea class="input-field" id="dsa-verify-signature" placeholder="Paste Base64 signature…"></textarea>
+                            <label for="dsa-verify-signature" data-i18n="dsa_verify_sig_label">İmza (Base64)</label>
+                            <textarea class="input-field" id="dsa-verify-signature" data-i18n-placeholder="dsa_verify_sig_placeholder" placeholder="Base64 imzayı yapıştırın…"></textarea>
                         </div>
                     </div>
                     <div class="field-group">
-                        <label for="dsa-verify-pk">Public Key (Base64)</label>
-                        <textarea class="input-field" id="dsa-verify-pk" placeholder="Paste Base64 public key…"></textarea>
+                        <label for="dsa-verify-pk" data-i18n="dsa_verify_pk_label">Açık Anahtar (Base64)</label>
+                        <textarea class="input-field" id="dsa-verify-pk" data-i18n-placeholder="dsa_verify_pk_placeholder" placeholder="Base64 açık anahtarı yapıştırın…"></textarea>
                     </div>
                     <div class="btn-group">
-                        <button class="btn btn-primary" id="btn-dsa-verify">Verify</button>
+                        <button class="btn btn-primary" id="btn-dsa-verify" data-i18n="dsa_verify_btn">Doğrula</button>
                     </div>
                     <div class="field-group">
-                        <label>Verification Status</label>
+                        <label data-i18n="dsa_verify_status_label">Doğrulama Durumu</label>
                         <div class="dsa-verify-result" id="dsa-verify-result"></div>
                     </div>
                 </div>
 
-                <div class="status-bar" id="dsa-status">Ready</div>
+                <div class="status-bar" id="dsa-status" data-i18n="dsa_status_ready">Hazır</div>
             </div>
 
-            <!-- 4. Performance Benchmark & Comparison -->
             <div class="card tab-pane" id="card-benchmark">
                 <div class="card-title">
                     <svg class="card-title-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                    <span>Performance Benchmark &amp; Karşılaştırma</span>
+                    <span data-i18n="bench_title">Performans Benchmark ve Karşılaştırma</span>
                 </div>
 
-                <div class="btn-group" style="align-items: flex-end;">
-                    <div class="field-group" style="margin-bottom: 0;">
-                        <label for="bench-iterations">Iterations</label>
-                        <input type="number" id="bench-iterations" value="100" min="1" max="10000">
+                <div class="bench-controls">
+                    <div class="btn-group" style="align-items: flex-end; flex-wrap: wrap;">
+                        <div class="field-group" style="margin-bottom: 0;">
+                            <label for="bench-iterations" data-i18n="bench_iter_label">Tekrar Sayısı</label>
+                            <input type="number" id="bench-iterations" value="100" min="1" max="10000">
+                        </div>
+                        <button class="btn btn-primary" id="btn-bench" data-i18n="bench_run_btn">Benchmark Çalıştır</button>
                     </div>
-                    <button class="btn btn-primary" id="btn-bench">Run Benchmark</button>
+                    <div class="scale-toggle">
+                        <button id="btn-scale-log" class="scale-btn active" type="button" data-i18n="bench_scale_log">Logaritmik ölçek</button>
+                        <button id="btn-scale-linear" class="scale-btn" type="button" data-i18n="bench_scale_linear">Doğrusal ölçek</button>
+                    </div>
                 </div>
 
                 <div class="chart-container">
@@ -310,35 +493,27 @@
 
                 <div class="benchmark-stats" id="bench-stats">
                     <div class="stat-card" id="card-rsa">
-                        <div class="stat-header">
-                            <span class="algo-tag algo-tag-classic">RSA-2048</span>
-                        </div>
+                        <div class="stat-header"><span class="algo-tag algo-tag-classic">RSA-2048</span></div>
                         <div class="stat-value" id="val-rsa">-- µs</div>
-                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-label" data-i18n="bench_total_latency">Toplam Gecikme</div>
                         <div class="stat-sub">PK: 294 B | CT: 256 B | SS: 32 B</div>
                     </div>
                     <div class="stat-card" id="card-mlkem512">
-                        <div class="stat-header">
-                            <span class="algo-tag algo-tag-pqc">ML-KEM-512</span>
-                        </div>
+                        <div class="stat-header"><span class="algo-tag algo-tag-pqc">ML-KEM-512</span></div>
                         <div class="stat-value" id="val-mlkem512">-- µs</div>
-                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-label" data-i18n="bench_total_latency">Toplam Gecikme</div>
                         <div class="stat-sub">PK: 800 B | CT: 768 B | SS: 32 B</div>
                     </div>
                     <div class="stat-card" id="card-mlkem768">
-                        <div class="stat-header">
-                            <span class="algo-tag algo-tag-pqc">ML-KEM-768</span>
-                        </div>
+                        <div class="stat-header"><span class="algo-tag algo-tag-pqc">ML-KEM-768</span></div>
                         <div class="stat-value" id="val-mlkem768">-- µs</div>
-                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-label" data-i18n="bench_total_latency">Toplam Gecikme</div>
                         <div class="stat-sub">PK: 1184 B | CT: 1088 B | SS: 32 B</div>
                     </div>
                     <div class="stat-card" id="card-mlkem1024">
-                        <div class="stat-header">
-                            <span class="algo-tag algo-tag-pqc">ML-KEM-1024</span>
-                        </div>
+                        <div class="stat-header"><span class="algo-tag algo-tag-pqc">ML-KEM-1024</span></div>
                         <div class="stat-value" id="val-mlkem1024">-- µs</div>
-                        <div class="stat-label">Total Latency</div>
+                        <div class="stat-label" data-i18n="bench_total_latency">Toplam Gecikme</div>
                         <div class="stat-sub">PK: 1568 B | CT: 1568 B | SS: 32 B</div>
                     </div>
                 </div>
@@ -347,14 +522,14 @@
                     <table class="benchmark-table" id="benchmark-table">
                         <thead>
                             <tr>
-                                <th>Algorithm</th>
-                                <th>Total Latency (µs)</th>
-                                <th>Keygen (µs)</th>
-                                <th>Encap/Encrypt (µs)</th>
-                                <th>Decap/Decrypt (µs)</th>
-                                <th>Public Key (B)</th>
-                                <th>Ciphertext (B)</th>
-                                <th>Shared Secret (B)</th>
+                                <th data-i18n="bench_table_algo">Algoritma</th>
+                                <th class="num-cell" data-i18n="bench_table_total">Toplam Gecikme (µs)</th>
+                                <th class="num-cell" data-i18n="bench_table_keygen">Anahtar Üretme (µs)</th>
+                                <th class="num-cell" data-i18n="bench_table_encap">Şifreleme/Kapsülleme (µs)</th>
+                                <th class="num-cell" data-i18n="bench_table_decap">Çözme/Kapsül Açma (µs)</th>
+                                <th class="num-cell" data-i18n="bench_table_pk">Açık Anahtar (B)</th>
+                                <th class="num-cell" data-i18n="bench_table_ct">Şifreli Metin (B)</th>
+                                <th class="num-cell" data-i18n="bench_table_ss">Ortak Sır (B)</th>
                             </tr>
                         </thead>
                         <tbody id="benchmark-tbody">
@@ -402,12 +577,13 @@
                     </table>
                 </div>
 
-                <div class="status-bar" id="bench-status">Ready</div>
+                <div class="status-bar" id="bench-status" data-i18n="bench_status_ready">Hazır</div>
             </div>
         </div>
     </div>
 
-    <script src="/static/js/dashboard.js?v=9"></script>
-    <script src="/static/js/laboratory.js?v=1"></script>
+    <script src="/static/js/i18n.js?v=6"></script>
+    <script src="/static/js/dashboard.js?v=15"></script>
+    <script src="/static/js/laboratory.js?v=7"></script>
 </body>
 </html>

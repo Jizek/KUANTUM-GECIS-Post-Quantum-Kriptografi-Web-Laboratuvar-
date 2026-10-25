@@ -47,6 +47,9 @@ let state = {
     ciphertext: null,
     sharedSecret: null,
     chart: null,
+    chartLogScale: true,
+    lastBenchData: null,
+    engineMode: null,
     hybrid: {
         kemCiphertext: null,
         secretKey: null,
@@ -73,15 +76,38 @@ function setStatus(id, text, type) {
     }
 }
 
-function truncateB64(val, maxLen = 120) {
-    if (!val || val.length <= maxLen) return val || "";
-    return val.substring(0, maxLen) + "…";
+function updateEngineBadge(mode) {
+    const badge = $("#engine-badge");
+    if (!badge) return;
+    state.engineMode = mode;
+    if (mode === "real") {
+        badge.className = "engine-badge real";
+        badge.title = I18N.t("engine_real_title");
+        badge.textContent = "";
+        const dot = document.createElement("span");
+        badge.appendChild(dot);
+        badge.appendChild(document.createTextNode(I18N.t("engine_real")));
+    } else if (mode === "mock") {
+        badge.className = "engine-badge mock";
+        badge.title = I18N.t("engine_mock_title");
+        badge.textContent = "";
+        const dot = document.createElement("span");
+        badge.appendChild(dot);
+        badge.appendChild(document.createTextNode(I18N.t("engine_mock")));
+    }
+    badge.hidden = false;
+}
+
+function refreshEngineBadge() {
+    if (state.engineMode !== null) {
+        updateEngineBadge(state.engineMode);
+    }
 }
 
 async function generateKeypair() {
     const btn = $("#btn-keypair");
     btn.disabled = true;
-    setStatus("kem-status", "Generating keypair…", "loading");
+    setStatus("kem-status", I18N.t("kem_gen_loading"), "loading");
 
     try {
         const data = await API.keypair();
@@ -97,9 +123,9 @@ async function generateKeypair() {
         state.ciphertext = null;
         state.sharedSecret = null;
 
-        setStatus("kem-status", `Keypair generated in ${data.execution_time_us} µs`, "success");
+        setStatus("kem-status", I18N.t("kem_gen_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("kem-status", `Error: ${e.message}`, "error");
+        setStatus("kem-status", I18N.t("kem_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -107,13 +133,13 @@ async function generateKeypair() {
 
 async function encapsulate() {
     if (!state.publicKey) {
-        setStatus("kem-status", "Generate a keypair first", "error");
+        setStatus("kem-status", I18N.t("kem_gen_no_key"), "error");
         return;
     }
 
     const btn = $("#btn-encap");
     btn.disabled = true;
-    setStatus("kem-status", "Encapsulating…", "loading");
+    setStatus("kem-status", I18N.t("kem_encap_loading"), "loading");
 
     try {
         const data = await API.encapsulate(state.publicKey);
@@ -125,9 +151,9 @@ async function encapsulate() {
         $("#out-ct").value = data.ciphertext;
         $("#out-ss").value = data.shared_secret;
 
-        setStatus("kem-status", `Encapsulated in ${data.execution_time_us} µs`, "success");
+        setStatus("kem-status", I18N.t("kem_encap_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("kem-status", `Error: ${e.message}`, "error");
+        setStatus("kem-status", I18N.t("kem_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -135,22 +161,22 @@ async function encapsulate() {
 
 async function decapsulate() {
     if (!state.ciphertext || !state.secretKey) {
-        setStatus("kem-status", "Encapsulate first", "error");
+        setStatus("kem-status", I18N.t("kem_decap_need"), "error");
         return;
     }
 
     const btn = $("#btn-decap");
     btn.disabled = true;
-    setStatus("kem-status", "Decapsulating…", "loading");
+    setStatus("kem-status", I18N.t("kem_decap_loading"), "loading");
 
     try {
         const data = await API.decapsulate(state.ciphertext, state.secretKey);
         if (data.detail) throw new Error(data.detail);
 
         $("#out-ss").value = data.shared_secret;
-        setStatus("kem-status", `Decapsulated in ${data.execution_time_us} µs`, "success");
+        setStatus("kem-status", I18N.t("kem_decap_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("kem-status", `Error: ${e.message}`, "error");
+        setStatus("kem-status", I18N.t("kem_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -160,17 +186,24 @@ async function runBenchmark() {
     const btn = $("#btn-bench");
     const iterations = parseInt($("#bench-iterations").value) || 100;
     btn.disabled = true;
-    setStatus("bench-status", `Running ${iterations} iterations…`, "loading");
+    setStatus("bench-status", I18N.t("bench_loading", { n: I18N.fmt(iterations, { maximumFractionDigits: 0 }) }), "loading");
 
     try {
         const data = await API.benchmark(iterations);
         if (data.detail) throw new Error(data.detail);
 
+        state.lastBenchData = data;
+        if (data.results && data.results[0] && data.results[0].engine_mode) {
+            updateEngineBadge(data.results[0].engine_mode);
+        } else if (data.engine_mode) {
+            updateEngineBadge(data.engine_mode);
+        }
+
         renderChart(data);
         renderStats(data);
-        setStatus("bench-status", `Benchmark complete: ${data.iterations} iterations`, "success");
+        setStatus("bench-status", I18N.t("bench_success", { n: I18N.fmt(data.iterations, { maximumFractionDigits: 0 }) }), "success");
     } catch (e) {
-        setStatus("bench-status", `Error: ${e.message}`, "error");
+        setStatus("bench-status", I18N.t("bench_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -189,9 +222,12 @@ function renderChart(data) {
         resultMap[r.algorithm] = r;
     });
 
-    const keygenData = algorithms.map(alg => (resultMap[alg] ? resultMap[alg].keygen_us : 0));
-    const encapData = algorithms.map(alg => (resultMap[alg] ? resultMap[alg].encrypt_or_encap_us : 0));
-    const decapData = algorithms.map(alg => (resultMap[alg] ? resultMap[alg].decrypt_or_decap_us : 0));
+    const keygenData = algorithms.map(alg => (resultMap[alg] ? (resultMap[alg].keygen_us || 0.001) : 0.001));
+    const encapData = algorithms.map(alg => (resultMap[alg] ? (resultMap[alg].encrypt_or_encap_us || 0.001) : 0.001));
+    const decapData = algorithms.map(alg => (resultMap[alg] ? (resultMap[alg].decrypt_or_decap_us || 0.001) : 0.001));
+
+    const isLog = state.chartLogScale;
+    const yAxisTitle = isLog ? I18N.t("bench_y_axis_log") : I18N.t("bench_y_axis_linear");
 
     state.chart = new Chart(ctx, {
         type: "bar",
@@ -199,26 +235,26 @@ function renderChart(data) {
             labels: algorithms,
             datasets: [
                 {
-                    label: "Keygen (µs)",
+                    label: I18N.t("bench_chart_keygen"),
                     data: keygenData,
-                    backgroundColor: "rgba(99, 102, 241, 0.8)",
-                    borderColor: "rgba(99, 102, 241, 1)",
+                    backgroundColor: "rgba(88, 105, 221, 0.8)",
+                    borderColor: "rgba(88, 105, 221, 1)",
                     borderWidth: 1,
                     borderRadius: 4
                 },
                 {
-                    label: "Encrypt/Encap (µs)",
+                    label: I18N.t("bench_chart_encap"),
                     data: encapData,
-                    backgroundColor: "rgba(34, 197, 94, 0.8)",
-                    borderColor: "rgba(34, 197, 94, 1)",
+                    backgroundColor: "rgba(23, 184, 166, 0.8)",
+                    borderColor: "rgba(23, 184, 166, 1)",
                     borderWidth: 1,
                     borderRadius: 4
                 },
                 {
-                    label: "Decrypt/Decap (µs)",
+                    label: I18N.t("bench_chart_decap"),
                     data: decapData,
-                    backgroundColor: "rgba(245, 158, 11, 0.8)",
-                    borderColor: "rgba(245, 158, 11, 1)",
+                    backgroundColor: "rgba(148, 98, 0, 0.7)",
+                    borderColor: "rgba(148, 98, 0, 1)",
                     borderWidth: 1,
                     borderRadius: 4
                 }
@@ -230,7 +266,7 @@ function renderChart(data) {
             plugins: {
                 legend: {
                     labels: {
-                        color: "#64748b",
+                        color: "#64748B",
                         font: { family: "'Inter', sans-serif", size: 12 },
                         padding: 16,
                         usePointStyle: true,
@@ -238,47 +274,48 @@ function renderChart(data) {
                     }
                 },
                 tooltip: {
-                    backgroundColor: "#ffffff",
+                    backgroundColor: "#FFFFFF",
                     titleColor: "#172033",
-                    bodyColor: "#64748b",
-                    borderColor: "#dbe3f0",
+                    bodyColor: "#64748B",
+                    borderColor: "#E3E8F0",
                     borderWidth: 1,
                     padding: 12,
                     cornerRadius: 8,
                     callbacks: {
-                        label: (ctx) => `${ctx.dataset.label}: ${ctx.parsed.y.toLocaleString()} µs`,
+                        label: (ctx) => `${ctx.dataset.label}: ${I18N.fmt(ctx.parsed.y)} µs`,
                         afterBody: (items) => {
                             if (!items.length) return "";
                             const alg = algorithms[items[0].dataIndex];
                             const r = resultMap[alg];
                             if (!r) return "";
-                            return `\nTotal: ${r.total_us} µs | PK: ${r.public_key_bytes} B | CT: ${r.ciphertext_bytes} B | SS: ${r.secret_or_shared_bytes} B`;
+                            return `\n${I18N.t("bench_tooltip_total")}: ${I18N.fmt(r.total_us)} µs | ${I18N.t("bench_tooltip_pk")}: ${I18N.fmt(r.public_key_bytes, { maximumFractionDigits: 0 })} B | ${I18N.t("bench_tooltip_ct")}: ${I18N.fmt(r.ciphertext_bytes, { maximumFractionDigits: 0 })} B | ${I18N.t("bench_tooltip_ss")}: ${I18N.fmt(r.secret_or_shared_bytes, { maximumFractionDigits: 0 })} B`;
                         }
                     }
                 }
             },
             scales: {
                 x: {
-                    ticks: { color: "#64748b", font: { size: 12 } },
-                    grid: { color: "#e5ebf4" }
+                    ticks: { color: "#64748B", font: { size: 12 } },
+                    grid: { color: "#E3E8F0" }
                 },
                 y: {
+                    type: isLog ? "logarithmic" : "linear",
                     ticks: {
-                        color: "#64748b",
+                        color: "#64748B",
                         font: { family: "'JetBrains Mono', monospace", size: 11 },
-                        callback: (v) => v.toLocaleString()
+                        callback: (v) => I18N.fmt(v)
                     },
-                    grid: { color: "#e5ebf4" },
+                    grid: { color: "#E3E8F0" },
                     title: {
                         display: true,
-                        text: "Latency (µs)",
-                        color: "#64748b",
+                        text: yAxisTitle,
+                        color: "#64748B",
                         font: { size: 12 }
                     }
                 }
             },
             animation: {
-                duration: 800,
+                duration: 600,
                 easing: "easeOutQuart"
             }
         }
@@ -298,11 +335,11 @@ function renderStats(data) {
         if (mapping) {
             const el = $(`#${mapping.valId}`) || $(`#${mapping.cardId} .stat-value`);
             if (el) {
-                el.textContent = `${r.total_us.toLocaleString()} µs`;
+                el.textContent = `${I18N.fmt(r.total_us)} µs`;
             }
             const sub = $(`#${mapping.cardId} .stat-sub`);
             if (sub) {
-                sub.textContent = `PK: ${r.public_key_bytes} B | CT: ${r.ciphertext_bytes} B | SS: ${r.secret_or_shared_bytes} B`;
+                sub.textContent = `PK: ${I18N.fmt(r.public_key_bytes, { maximumFractionDigits: 0 })} B | CT: ${I18N.fmt(r.ciphertext_bytes, { maximumFractionDigits: 0 })} B | SS: ${I18N.fmt(r.secret_or_shared_bytes, { maximumFractionDigits: 0 })} B`;
             }
         }
     });
@@ -313,13 +350,13 @@ function renderStats(data) {
     tbody.innerHTML = data.results.map(r => `
         <tr id="row-${r.algorithm.toLowerCase().replace(/[^a-z0-9]/g, '')}">
             <td class="algo-cell"><span class="algo-tag ${r.algorithm.startsWith('ML-KEM') ? 'algo-tag-pqc' : 'algo-tag-classic'}">${r.algorithm}</span></td>
-            <td class="num-cell val-total">${r.total_us.toLocaleString()}</td>
-            <td class="num-cell">${r.keygen_us.toLocaleString()}</td>
-            <td class="num-cell">${r.encrypt_or_encap_us.toLocaleString()}</td>
-            <td class="num-cell">${r.decrypt_or_decap_us.toLocaleString()}</td>
-            <td class="num-cell">${r.public_key_bytes}</td>
-            <td class="num-cell">${r.ciphertext_bytes}</td>
-            <td class="num-cell">${r.secret_or_shared_bytes}</td>
+            <td class="num-cell val-total">${I18N.fmt(r.total_us)}</td>
+            <td class="num-cell">${I18N.fmt(r.keygen_us)}</td>
+            <td class="num-cell">${I18N.fmt(r.encrypt_or_encap_us)}</td>
+            <td class="num-cell">${I18N.fmt(r.decrypt_or_decap_us)}</td>
+            <td class="num-cell">${I18N.fmt(r.public_key_bytes, { maximumFractionDigits: 0 })}</td>
+            <td class="num-cell">${I18N.fmt(r.ciphertext_bytes, { maximumFractionDigits: 0 })}</td>
+            <td class="num-cell">${I18N.fmt(r.secret_or_shared_bytes, { maximumFractionDigits: 0 })}</td>
         </tr>
     `).join("");
 }
@@ -327,10 +364,10 @@ function renderStats(data) {
 function initBenchmarkChart() {
     renderChart({
         results: [
-            { algorithm: "RSA-2048", keygen_us: 0, encrypt_or_encap_us: 0, decrypt_or_decap_us: 0, total_us: 0, public_key_bytes: 294, ciphertext_bytes: 256, secret_or_shared_bytes: 32 },
-            { algorithm: "ML-KEM-512", keygen_us: 0, encrypt_or_encap_us: 0, decrypt_or_decap_us: 0, total_us: 0, public_key_bytes: 800, ciphertext_bytes: 768, secret_or_shared_bytes: 32 },
-            { algorithm: "ML-KEM-768", keygen_us: 0, encrypt_or_encap_us: 0, decrypt_or_decap_us: 0, total_us: 0, public_key_bytes: 1184, ciphertext_bytes: 1088, secret_or_shared_bytes: 32 },
-            { algorithm: "ML-KEM-1024", keygen_us: 0, encrypt_or_encap_us: 0, decrypt_or_decap_us: 0, total_us: 0, public_key_bytes: 1568, ciphertext_bytes: 1568, secret_or_shared_bytes: 32 },
+            { algorithm: "RSA-2048", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 294, ciphertext_bytes: 256, secret_or_shared_bytes: 32 },
+            { algorithm: "ML-KEM-512", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 800, ciphertext_bytes: 768, secret_or_shared_bytes: 32 },
+            { algorithm: "ML-KEM-768", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 1184, ciphertext_bytes: 1088, secret_or_shared_bytes: 32 },
+            { algorithm: "ML-KEM-1024", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 1568, ciphertext_bytes: 1568, secret_or_shared_bytes: 32 },
         ]
     });
 }
@@ -338,7 +375,7 @@ function initBenchmarkChart() {
 async function hybridEncrypt() {
     const plaintext = $("#hybrid-plaintext").value.trim();
     if (!plaintext) {
-        setStatus("hybrid-status", "Lütfen şifrelenecek bir metin girin", "error");
+        setStatus("hybrid-status", I18N.t("hybrid_encrypt_need"), "error");
         return;
     }
 
@@ -346,7 +383,7 @@ async function hybridEncrypt() {
     const btnDec = $("#btn-hybrid-decrypt");
     btnEnc.disabled = true;
     btnDec.disabled = true;
-    setStatus("hybrid-status", "ML-KEM keypair + encapsulate + AES-256-GCM şifreleme…", "loading");
+    setStatus("hybrid-status", I18N.t("hybrid_encrypt_loading"), "loading");
 
     try {
         const data = await API.hybridEncrypt(plaintext);
@@ -364,9 +401,9 @@ async function hybridEncrypt() {
         $("#hybrid-tag").value = data.tag;
         $("#hybrid-decrypted").value = "";
 
-        setStatus("hybrid-status", `Hibrit şifreleme tamamlandı — ${data.execution_time_us} µs`, "success");
+        setStatus("hybrid-status", I18N.t("hybrid_encrypt_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("hybrid-status", `Hata: ${e.message}`, "error");
+        setStatus("hybrid-status", I18N.t("hybrid_error", { msg: e.message }), "error");
     } finally {
         btnEnc.disabled = false;
         btnDec.disabled = false;
@@ -376,7 +413,7 @@ async function hybridEncrypt() {
 async function hybridDecrypt() {
     const h = state.hybrid;
     if (!h.kemCiphertext || !h.secretKey || !h.aesCiphertext || !h.nonce || !h.tag) {
-        setStatus("hybrid-status", "Önce bir metin şifreleyin", "error");
+        setStatus("hybrid-status", I18N.t("hybrid_decrypt_need"), "error");
         return;
     }
 
@@ -384,7 +421,7 @@ async function hybridDecrypt() {
     const btnDec = $("#btn-hybrid-decrypt");
     btnEnc.disabled = true;
     btnDec.disabled = true;
-    setStatus("hybrid-status", "ML-KEM decapsulate + AES-256-GCM çözme…", "loading");
+    setStatus("hybrid-status", I18N.t("hybrid_decrypt_loading"), "loading");
 
     try {
         const data = await API.hybridDecrypt({
@@ -398,9 +435,9 @@ async function hybridDecrypt() {
 
         $("#hybrid-decrypted").value = data.plaintext;
 
-        setStatus("hybrid-status", `Hibrit çözme tamamlandı — ${data.execution_time_us} µs`, "success");
+        setStatus("hybrid-status", I18N.t("hybrid_decrypt_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("hybrid-status", `Hata: ${e.message}`, "error");
+        setStatus("hybrid-status", I18N.t("hybrid_error", { msg: e.message }), "error");
     } finally {
         btnEnc.disabled = false;
         btnDec.disabled = false;
@@ -414,7 +451,7 @@ function btoa_utf8(str) {
 async function dsaKeypair() {
     const btn = $("#btn-dsa-keypair");
     btn.disabled = true;
-    setStatus("dsa-status", "Generating ML-DSA-65 keypair…", "loading");
+    setStatus("dsa-status", I18N.t("dsa_keypair_loading"), "loading");
 
     try {
         const data = await API.dsaKeypair();
@@ -428,9 +465,9 @@ async function dsaKeypair() {
         $("#dsa-signature").value = "";
         state.dsa.signature = null;
 
-        setStatus("dsa-status", `Keypair generated — ${data.execution_time_us} µs`, "success");
+        setStatus("dsa-status", I18N.t("dsa_keypair_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("dsa-status", `Error: ${e.message}`, "error");
+        setStatus("dsa-status", I18N.t("dsa_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -439,17 +476,17 @@ async function dsaKeypair() {
 async function dsaSign() {
     const message = $("#dsa-sign-message").value.trim();
     if (!message) {
-        setStatus("dsa-status", "Please enter a message to sign", "error");
+        setStatus("dsa-status", I18N.t("dsa_sign_need_msg"), "error");
         return;
     }
     if (!state.dsa.secretKey) {
-        setStatus("dsa-status", "Generate a keypair first", "error");
+        setStatus("dsa-status", I18N.t("dsa_sign_need_key"), "error");
         return;
     }
 
     const btn = $("#btn-dsa-sign");
     btn.disabled = true;
-    setStatus("dsa-status", "Signing message…", "loading");
+    setStatus("dsa-status", I18N.t("dsa_sign_loading"), "loading");
 
     try {
         const message_b64 = btoa_utf8(message);
@@ -468,9 +505,9 @@ async function dsaSign() {
         $("#dsa-verify-signature").value = data.signature_b64;
         $("#dsa-verify-pk").value = state.dsa.publicKey || "";
 
-        setStatus("dsa-status", `Message signed — ${data.execution_time_us} µs`, "success");
+        setStatus("dsa-status", I18N.t("dsa_sign_success", { us: I18N.fmt(data.execution_time_us) }), "success");
     } catch (e) {
-        setStatus("dsa-status", `Error: ${e.message}`, "error");
+        setStatus("dsa-status", I18N.t("dsa_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -483,13 +520,13 @@ async function dsaVerify() {
     const resultEl = $("#dsa-verify-result");
 
     if (!message || !signature || !publicKey) {
-        setStatus("dsa-status", "Please fill in all verification fields", "error");
+        setStatus("dsa-status", I18N.t("dsa_verify_need"), "error");
         return;
     }
 
     const btn = $("#btn-dsa-verify");
     btn.disabled = true;
-    setStatus("dsa-status", "Verifying signature…", "loading");
+    setStatus("dsa-status", I18N.t("dsa_verify_loading"), "loading");
 
     try {
         const message_b64 = btoa_utf8(message);
@@ -503,17 +540,18 @@ async function dsaVerify() {
 
         if (data.valid) {
             resultEl.className = "dsa-verify-result dsa-valid";
-            resultEl.innerHTML = '<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Signature Valid';
+            resultEl.innerHTML = `<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> ${I18N.t("dsa_sig_valid")}`;
         } else {
             resultEl.className = "dsa-verify-result dsa-invalid";
-            resultEl.innerHTML = '<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> Signature Invalid';
+            resultEl.innerHTML = `<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg> ${I18N.t("dsa_sig_invalid")}`;
         }
 
-        setStatus("dsa-status", `Verification completed — ${data.execution_time_us} µs — ${data.valid ? "VALID" : "INVALID"}`, "success");
+        const resultWord = data.valid ? I18N.t("dsa_verify_valid") : I18N.t("dsa_verify_invalid");
+        setStatus("dsa-status", I18N.t("dsa_verify_success", { us: I18N.fmt(data.execution_time_us), result: resultWord }), "success");
     } catch (e) {
         resultEl.className = "dsa-verify-result dsa-invalid";
-        resultEl.innerHTML = `<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> Error: ${e.message}`;
-        setStatus("dsa-status", `Error: ${e.message}`, "error");
+        resultEl.innerHTML = `<svg class="dsa-result-svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg> ${I18N.t("dsa_error", { msg: e.message })}`;
+        setStatus("dsa-status", I18N.t("dsa_error", { msg: e.message }), "error");
     } finally {
         btn.disabled = false;
     }
@@ -536,15 +574,155 @@ function initTabs() {
             }
 
             if (targetId === "card-benchmark" && state.chart) {
-                setTimeout(() => {
-                    state.chart.resize();
-                }, 50);
+                setTimeout(() => { state.chart.resize(); }, 50);
             }
         });
     });
 }
 
+function initLangSwitch() {
+    const btn = $("#lang-btn");
+    const menu = $("#lang-menu");
+    const trBtn = $("#lang-tr");
+    const enBtn = $("#lang-en");
+    if (!btn || !menu || !trBtn || !enBtn) return;
+
+    const items = [trBtn, enBtn];
+
+    function openMenu() {
+        menu.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+        const activeItem = items.find(el => el.classList.contains("active")) || items[0];
+        activeItem.focus();
+    }
+
+    function closeMenu(focusBtn = false) {
+        if (!menu.hasAttribute("hidden")) {
+            menu.setAttribute("hidden", "");
+            btn.setAttribute("aria-expanded", "false");
+            if (focusBtn) btn.focus();
+        }
+    }
+
+    btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (menu.hasAttribute("hidden")) {
+            openMenu();
+        } else {
+            closeMenu();
+        }
+    });
+
+    btn.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openMenu();
+        } else if (e.key === "ArrowUp") {
+            e.preventDefault();
+            openMenu();
+            items[items.length - 1].focus();
+        }
+    });
+
+    items.forEach((item, index) => {
+        item.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                e.preventDefault();
+                closeMenu(true);
+            } else if (e.key === "ArrowDown") {
+                e.preventDefault();
+                items[(index + 1) % items.length].focus();
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                items[(index - 1 + items.length) % items.length].focus();
+            } else if (e.key === "Tab") {
+                closeMenu();
+            }
+        });
+    });
+
+    document.addEventListener("click", (e) => {
+        if (!btn.contains(e.target) && !menu.contains(e.target)) {
+            closeMenu();
+        }
+    });
+
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !menu.hasAttribute("hidden")) {
+            closeMenu(true);
+        }
+    });
+
+    function selectLanguage(lang) {
+        I18N.setLang(lang, () => {
+            if (state.lastBenchData) {
+                renderChart(state.lastBenchData);
+                renderStats(state.lastBenchData);
+            } else {
+                initBenchmarkChart();
+            }
+            refreshEngineBadge();
+        });
+        closeMenu(true);
+    }
+
+    trBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectLanguage("tr");
+    });
+
+    enBtn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        selectLanguage("en");
+    });
+
+    const currentLang = I18N.getLang();
+    trBtn.classList.toggle("active", currentLang === "tr");
+    trBtn.setAttribute("aria-checked", String(currentLang === "tr"));
+    enBtn.classList.toggle("active", currentLang === "en");
+    enBtn.setAttribute("aria-checked", String(currentLang === "en"));
+}
+
+function initScaleToggle() {
+    const logBtn = $("#btn-scale-log");
+    const linearBtn = $("#btn-scale-linear");
+    if (!logBtn || !linearBtn) return;
+
+    logBtn.addEventListener("click", () => {
+        state.chartLogScale = true;
+        logBtn.classList.add("active");
+        linearBtn.classList.remove("active");
+        const data = state.lastBenchData || {
+            results: [
+                { algorithm: "RSA-2048", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 294, ciphertext_bytes: 256, secret_or_shared_bytes: 32 },
+                { algorithm: "ML-KEM-512", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 800, ciphertext_bytes: 768, secret_or_shared_bytes: 32 },
+                { algorithm: "ML-KEM-768", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 1184, ciphertext_bytes: 1088, secret_or_shared_bytes: 32 },
+                { algorithm: "ML-KEM-1024", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 1568, ciphertext_bytes: 1568, secret_or_shared_bytes: 32 },
+            ]
+        };
+        renderChart(data);
+    });
+
+    linearBtn.addEventListener("click", () => {
+        state.chartLogScale = false;
+        linearBtn.classList.add("active");
+        logBtn.classList.remove("active");
+        const data = state.lastBenchData || {
+            results: [
+                { algorithm: "RSA-2048", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 294, ciphertext_bytes: 256, secret_or_shared_bytes: 32 },
+                { algorithm: "ML-KEM-512", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 800, ciphertext_bytes: 768, secret_or_shared_bytes: 32 },
+                { algorithm: "ML-KEM-768", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 1184, ciphertext_bytes: 1088, secret_or_shared_bytes: 32 },
+                { algorithm: "ML-KEM-1024", keygen_us: 0.001, encrypt_or_encap_us: 0.001, decrypt_or_decap_us: 0.001, total_us: 0.001, public_key_bytes: 1568, ciphertext_bytes: 1568, secret_or_shared_bytes: 32 },
+            ]
+        };
+        renderChart(data);
+    });
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+    I18N.applyAll();
+    initLangSwitch();
+
     $("#btn-keypair").addEventListener("click", generateKeypair);
     $("#btn-encap").addEventListener("click", encapsulate);
     $("#btn-decap").addEventListener("click", decapsulate);
@@ -555,5 +733,6 @@ document.addEventListener("DOMContentLoaded", () => {
     $("#btn-dsa-sign").addEventListener("click", dsaSign);
     $("#btn-dsa-verify").addEventListener("click", dsaVerify);
     initTabs();
+    initScaleToggle();
     initBenchmarkChart();
 });
