@@ -326,11 +326,18 @@ Bu komutlar `mlkem_roundtrip`, `aes_gcm_roundtrip` ve `mldsa_roundtrip` test hed
 
 ## Ekip ve roller
 
-- API Gateway, web arayüzü, deney kayıt sistemi ve CI/CD entegrasyonu.
-- C kripto motoru, liboqs entegrasyonu, OpenSSL AES-GCM uygulaması ve Docker altyapısı.
+- **Yusuf Koşman** — Proje Mimarisi, API Gateway (FastAPI), Web Arayüzü (SPA), C Kripto Motoru Entegrasyonu ve Docker Mimarisi.
+- **Emeç Yıldız** — C Kripto Motoru (liboqs & OpenSSL) Geliştirmesi, Algoritma Testleri ve Performans Ölçüm Modülleri.
+- **Yiğit Çalışkan** — Veri Analizi, Deney ve Raporlama Senaryoları, Dokümantasyon ve Kalite Kontrol.
+
+## Lisans
+
+Bu proje [MIT Lisansı](LICENSE) kapsamında lisanslanmıştır. Eğitim, araştırma ve akademik kıyaslama amacıyla serbestçe kullanılabilir.
 
 ## Teşekkür ve referanslar
 
-- [Open Quantum Safe — liboqs](https://github.com/open-quantum-safe/liboqs): açık kaynak kuantum dirençli algoritma uygulamaları.
-- NIST FIPS 203 (ML-KEM): Module-Lattice-Based Key-Encapsulation Mechanism Standard.
-- NIST FIPS 204 (ML-DSA): Module-Lattice-Based Digital Signature Standard.
+- **Tüga** — Proje sürecindeki fikirleri, katkıları ve desteği için.
+- [Open Quantum Safe (liboqs)](https://github.com/open-quantum-safe/liboqs) — Açık kaynak kuantum dirençli algoritma kütüphanesi ve C motoru altyapısı.
+- [NIST FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final) — Module-Lattice-Based Key-Encapsulation Mechanism Standardı.
+- [NIST FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final) — Module-Lattice-Based Digital Signature Standardı.
+- [FastAPI](https://fastapi.tiangolo.com/) — Yüksek performanslı Python web çerçevesi ve asenkron API altyapısı.
