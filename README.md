@@ -62,7 +62,9 @@ KUANTUM GEÇİŞ, ML-KEM ve ML-DSA gibi NIST standardize post-kuantum kriptograf
   </tr>
   <tr>
     <td width="50%">
-      <em>Karşılaştırma ekranı görüntüsü bu sürümde mevcut değil.</em>
+      <a href="docs/images/tr/comparison.png"><img src="docs/images/tr/comparison.png" width="100%" alt="Karşılaştırma ekranı"></a>
+      <br><strong>Karşılaştırma</strong>
+      <br>Deney sonuçlarının grafiksel ve metrik bazlı detaylı karşılaştırması.
     </td>
     <td width="50%">
       <a href="docs/images/tr/dsa.png"><img src="docs/images/tr/dsa.png" width="100%" alt="ML-DSA-65 İmza ekranı"></a>
