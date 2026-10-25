@@ -328,7 +328,7 @@ Bu komutlar `mlkem_roundtrip`, `aes_gcm_roundtrip` ve `mldsa_roundtrip` test hed
 
 - **Yusuf Koşman** — Proje Mimarisi, API Gateway (FastAPI), Web Arayüzü (SPA), C Kripto Motoru Entegrasyonu ve Docker Mimarisi.
 - **Emeç Yıldız** — C Kripto Motoru (liboqs & OpenSSL) Geliştirmesi, Algoritma Testleri ve Performans Ölçüm Modülleri.
-- **Yiğit Çalışkan** — Veri Analizi, Deney ve Raporlama Senaryoları, Dokümantasyon ve Kalite Kontrol.
+- **Yiğit Çitören** — Veri Analizi, Deney ve Raporlama Senaryoları, Dokümantasyon ve Kalite Kontrol.
 
 ## Lisans
 
@@ -336,7 +336,7 @@ Bu proje [MIT Lisansı](LICENSE) kapsamında lisanslanmıştır. Eğitim, araşt
 
 ## Teşekkür ve referanslar
 
-- **Tüga** — Proje sürecindeki fikirleri, katkıları ve desteği için.
+-**Tüga** — Projenin temel konsepti, fikir babalığı ve vizyoner katkıları için özel teşekkürler.
 - [Open Quantum Safe (liboqs)](https://github.com/open-quantum-safe/liboqs) — Açık kaynak kuantum dirençli algoritma kütüphanesi ve C motoru altyapısı.
 - [NIST FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final) — Module-Lattice-Based Key-Encapsulation Mechanism Standardı.
 - [NIST FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final) — Module-Lattice-Based Digital Signature Standardı.
